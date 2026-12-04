@@ -596,9 +596,6 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
             + json.dumps(message, ensure_ascii=False).encode('utf-8') + b'\r\n'
             + ('--' + boundary + '\r\nContent-Disposition: form-data; name="files[0]"; filename="3eN-Report-' + str(report_id) + '.pdf"\r\nContent-Type: application/pdf\r\n\r\n').encode()
             + pdf_data + b'\r\n')
-        if screenshot_data:
-            body += (('--' + boundary + '\r\nContent-Disposition: form-data; name="files[1]"; filename="3eN-Desktop-Screenshot.jpg"\r\nContent-Type: image/jpeg\r\n\r\n').encode()
-                + screenshot_data + b'\r\n')
         body += ('--' + boundary + '--\r\n').encode()
         req = urllib.request.Request(webhook, data=body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary, 'Accept': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/dlta30/lnspector-Team, 1.0)'}, method='POST')
     except Exception as exc:
@@ -613,7 +610,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
     try:
         with urllib.request.urlopen(req, timeout=25) as response:
             if 200 <= response.status < 300:
-                print('Discord report sent:', report_id, 'pdf=True', 'screenshot=' + str(bool(screenshot_data)))
+                print('Discord report sent:', report_id, 'pdf=True', 'screenshot=False')
                 return True
             print('Discord report upload returned HTTP', response.status)
     except urllib.error.HTTPError as exc:
@@ -625,7 +622,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
     except Exception as exc:
         print('Discord combined attachment upload failed:', type(exc).__name__, str(exc)[:240])
 
-    # Keep the report, PDF, and optional screenshot in a single Discord message.
+    # Keep the report and PDF in a single Discord message; screen captures are never attached.
     # Do not retry attachments as separate webhook posts: that would split the delivery.
     print('Discord combined report delivery failed; attachments were not split into multiple messages:', report_id)
     return False
