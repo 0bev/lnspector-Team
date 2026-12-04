@@ -25,7 +25,7 @@ h1{font-size:25px;margin:38px 0 12px}.muted{color:#a1a1aa;line-height:1.9;font-s
 const API="https://threeen-fight.onrender.com";
 const params=new URLSearchParams(location.search), code=(params.get("code")||"").toUpperCase();
 const state=document.getElementById("state"), button=document.getElementById("download");
-if(!/^[A-Z0-9]{8}$/.test(code)){state.textContent="رابط الجلسة غير صحيح.";state.classList.add("error");}
+if(!/^[A-F0-9]{32}$/.test(code)){state.textContent="رابط الجلسة غير صحيح.";state.classList.add("error");}
 else{
  async function poll(){try{
   const res=await fetch(API+"/api/session-build/"+encodeURIComponent(code),{cache:"no-store"});
