@@ -65,34 +65,6 @@ def sha256_file(path):
     except (OSError, PermissionError):
         return None
 
-def capture_desktop_screenshot_base64(max_bytes=7_200_000):
-    """Capture every connected desktop display only after the user explicitly opts in."""
-    from io import BytesIO
-    import base64
-    from PIL import ImageGrab
-
-    image = ImageGrab.grab(all_screens=True)
-    image = image.convert("RGB")
-    buffer = BytesIO()
-    quality = 82
-    while True:
-        buffer.seek(0)
-        buffer.truncate(0)
-        image.save(buffer, format="JPEG", quality=quality, optimize=True, progressive=True)
-        data = buffer.getvalue()
-        if len(data) <= max_bytes:
-            return base64.b64encode(data).decode("ascii")
-        if quality > 48:
-            quality -= 8
-            continue
-        width, height = image.size
-        if max(width, height) <= 1600:
-            raise RuntimeError("تعذر ضغط لقطة الشاشة إلى الحجم الآمن المسموح.")
-        scale = 0.8
-        image = image.resize((max(1, int(width * scale)), max(1, int(height * scale))))
-        quality = 72
-
-
 def utc_timestamp(value):
     try:
         return datetime.fromtimestamp(float(value), timezone.utc).isoformat(timespec="seconds")
@@ -1723,20 +1695,18 @@ class InspectorApp(tk.Tk):
         canvas.create_rectangle(card_x1, card_y1, card_x2, card_y2, fill="#090a12", stipple="gray50", outline="#67213f", width=2)
         canvas.create_rectangle(card_x1+16, card_y1+18, card_x1+21, card_y2-18, fill=pink, outline="")
         terms = [
-            ("By using 3EN INSPECT, you agree to the following terms and conditions.", 13, white, "normal"),
-            ("1. 3EN INSPECT — LICENSE TERMS", 12, pink, "bold"),
-            ("This tool is provided by 3EN Inspect Team for authorized cybersecurity and digital forensic inspection.", 10, white, "normal"),
-            ("You must have permission from the device owner before starting an inspection.", 10, white, "normal"),
-            ("2. PRIVACY & LIMITED SCAN", 12, pink, "bold"),
-            ("Only running process names and targeted FiveM / GTA V installation files are checked.", 10, white, "normal"),
-            ("Selected game logs and resource files are analyzed locally; only matched file names, indicator names and line numbers are sent.", 10, white, "normal"),
-            ("NO desktop screenshot. NO scan of Desktop, Documents, Downloads, browser data, chats, photos, passwords or personal documents.", 10, white, "normal"),
-            ("NO Recycle Bin, USB history, Defender history, Windows Recent, Prefetch or general software inventory collection.", 10, white, "normal"),
-            ("File contents are not uploaded. No files are changed, deleted, executed or opened as programs.", 10, white, "normal"),
-            ("A suspicious indicator is only a lead for human review — it is not proof of cheating.", 10, white, "normal"),
-            ("3. REPORT DELIVERY", 12, pink, "bold"),
-            ("If you press YES — START SCAN, the limited report is sent to the assigned inspector for this session.", 10, white, "normal"),
-            ("Contact: 3EN INSPECT TEAM", 10, muted, "bold"),
+            ("By using 3EN INSPECT, you agree to this limited inspection.", 13, white, "normal"),
+            ("1. AUTHORIZATION", 12, pink, "bold"),
+            ("Only run this scan on your own device or with the device owner's permission.", 10, white, "normal"),
+            ("2. WHAT IS CHECKED", 12, pink, "bold"),
+            ("Running process names and targeted FiveM / GTA V installation files only.", 10, white, "normal"),
+            ("Selected game logs/resources are checked locally; only matched names and line numbers are sent.", 10, white, "normal"),
+            ("3. WHAT IS NEVER COLLECTED", 12, pink, "bold"),
+            ("No screenshot, personal folders, browser data, chats, photos, passwords or personal documents.", 10, white, "normal"),
+            ("No Recycle Bin, USB, Defender, Recent, Prefetch or general software history.", 10, white, "normal"),
+            ("No file contents are uploaded; no files are changed, deleted or executed.", 10, white, "normal"),
+            ("4. REPORT", 12, pink, "bold"),
+            ("Starting the scan sends this limited report to the assigned inspector. Indicators are not proof of cheating.", 10, white, "normal"),
         ]
         y = card_y1 + 30
         for text, size, color, weight in terms:
@@ -2055,8 +2025,8 @@ class InspectorApp(tk.Tk):
                     return [redact_private_paths(item) for item in value]
                 if isinstance(value, str):
                     if home_path:
-                        value = re.sub(re.escape(home_path), r"C:\\Users\\[redacted]", value, flags=re.IGNORECASE)
-                    value = re.sub(r"(?i)C:\\\\Users\\\\[^\\\\]+", r"C:\\Users\\[redacted]", value)
+                        value = re.sub(re.escape(home_path), r"C:\Users\[redacted]", value, flags=re.IGNORECASE)
+                    value = re.sub(r"(?i)C:\\Users\\[^\\]+", r"C:\\Users\\[redacted]", value)
                     return value
                 return value
 
@@ -2444,8 +2414,8 @@ class InspectorApp(tk.Tk):
             story.extend([
                 Spacer(1, 5*mm),
                 Paragraph(pdf_text(T("نطاق الفحص والقيود","Scope and limitations")), styles["SectionTitle"]),
-                Paragraph(pdf_text(T("هذا فحص موجّه ومحدود لمواقع FiveM وCitizenFX وGTA V الشائعة، ومجلدات مستخدم وبرامج محددة، والعمليات الجارية، وسجلات وملفات موارد مختارة، وبيانات Windows Prefetch وRecent وسلة المحذوفات. لا يفحص كل المواقع أو كل أنواع الغش ولا يضمن اكتشافها جميعًا.", "This is a targeted, bounded inspection of common FiveM, CitizenFX and GTA V locations, selected user/application folders, running processes, selected text logs and resource files, Windows Prefetch metadata, the Windows Recent shortcut folder, and Windows Recycle Bin metadata. It does not inspect every location or every possible cheat, and it cannot guarantee detection of all cheats.")), styles["MutedNote"]),
-                Paragraph(pdf_text(T("وقت اختصار Recent لا يثبت وحده أن الملف فُتح. أوقات Prefetch قرائن تشغيل تقريبية وقد لا تتوفر. سجلات سلة المحذوفات تشمل العناصر التي ما زالت بياناتها موجودة فقط؛ لا تتم استعادة الملفات المحذوفة نهائيًا. لا يتم تشغيل الملفات أو تعديلها أو رفع محتواها. تُحلل ملفات السجلات والموارد محليًا، وتُحفظ أسماء المؤشرات وأرقام الأسطر فقط. المؤشرات تستلزم مراجعة بشرية ولا تثبت الغش، والتوقيع الرقمي الصحيح لا يضمن سلامة البرنامج.", "A Recent shortcut timestamp is not definitive proof that a file was opened. Prefetch timestamps are approximate execution evidence and may be unavailable. Recycle Bin records cover items still represented by Windows Recycle Bin metadata only; permanently deleted files are not recovered. Files are not executed, deleted, modified, or uploaded as content. Log/resource text is analyzed locally; only matched indicator names and line numbers are retained. Indicators are leads for human review, not proof of cheating. A valid digital signature does not guarantee software is safe.")), styles["MutedNote"]),
+                 Paragraph(pdf_text(T("نطاق الفحص محدود بأسماء العمليات الجارية ومواقع تثبيت FiveM وGTA V المحددة. تُحلل سجلات وملفات موارد اللعبة المختارة محليًا، ولا يُرسل إلا اسم الملف والمؤشرات وأرقام الأسطر المطابقة. لا تُفحص المجلدات الشخصية أو سجل التصفح أو المحادثات أو الصور أو كلمات المرور أو سجل نشاط Windows الشخصي.", "The scan is limited to running process names and selected FiveM/GTA V installation locations. Selected game logs and resource files are analyzed locally; only matching file names, indicators and line numbers are sent. Personal folders, browser history, chats, photos, passwords and personal Windows activity history are not inspected.")), styles["MutedNote"]),
+                 Paragraph(pdf_text(T("لا تُلتقط صور للشاشة، ولا تُجمع بيانات سلة المحذوفات أو USB أو Defender أو Recent أو Prefetch. لا يتم رفع محتوى الملفات أو تعديلها أو حذفها أو تشغيلها. المؤشرات تستلزم مراجعة بشرية ولا تثبت الغش.", "No screenshots are taken, and no Recycle Bin, USB, Defender, Recent or Prefetch history is collected. File contents are not uploaded, and files are not modified, deleted or executed. Indicators require human review and are not proof of cheating.")), styles["MutedNote"]),
                 Paragraph(pdf_text(T("3EN Inspect Team — الحقوق محفوظة","3EN Inspect Team — All rights reserved")), styles["MutedNote"])
             ])
             def draw_client_pdf_footer(canvas_obj, doc_obj):
