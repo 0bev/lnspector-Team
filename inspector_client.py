@@ -2016,7 +2016,28 @@ class InspectorApp(tk.Tk):
             file_matches = [item for item in files if item.get("indicator_matches")]
             fivem_matches = [item for item in fivem_files if item.get("indicator_matches")]
 
-            # Remove the Windows account name from every path before the report leaves the device.
+            # Data minimization: never transmit PIDs, full executable paths, timestamps,
+            # file hashes, file sizes, or unrelated process metadata.
+            process_fields = (
+                "process_name", "file_name", "indicator_matches", "indicator_category",
+                "game_context", "assessment", "signature_status", "signature_label",
+            )
+            file_fields = (
+                "artifact_type", "scan_group", "source", "file_name", "indicator_matches",
+                "indicator_category", "assessment", "evidence_confidence", "evidence_reason",
+                "fivem_indicator_categories", "matched_line_numbers", "matched_line_count",
+                "signature_status", "signature_label", "content_uploaded",
+            )
+            safe_processes = [
+                {key: row.get(key) for key in process_fields if key in row}
+                for row in processes
+            ]
+            safe_files = [
+                {key: row.get(key) for key in file_fields if key in row}
+                for row in files
+            ]
+
+            # Remove the Windows account name from any remaining path-like values.
             home_path = os.path.abspath(str(Path.home()))
             def redact_private_paths(value):
                 if isinstance(value, dict):
@@ -2044,8 +2065,8 @@ class InspectorApp(tk.Tk):
                 "high_confidence_finding_count": evidence_quality["high_confidence_finding_count"],
                 "medium_confidence_finding_count": evidence_quality["medium_confidence_finding_count"],
                 "low_confidence_finding_count": evidence_quality["low_confidence_finding_count"],
-                "file_count": len(files),
-                "file_artifact_count": len(files),
+                "file_count": len(safe_files),
+                "file_artifact_count": len(safe_files),
                 "user_file_inventory_count": 0,
                 "file_indicator_match_count": len(file_matches),
                 "fivem_artifact_count": len(fivem_files),
@@ -2064,7 +2085,7 @@ class InspectorApp(tk.Tk):
                 "defender_history_status": {"status": "not_collected"},
                 "usb_device_history": [],
                 "usb_device_history_status": {"status": "not_collected"},
-                "file_artifacts": files,
+                "file_artifacts": safe_files,
                 "recent_apps_24h": [],
                 "recent_apps_24h_count": 0,
                 "recent_files": [],
@@ -2074,7 +2095,7 @@ class InspectorApp(tk.Tk):
                 "game_process_context": sorted({game for proc in processes for game in proc.get("game_context", [])}),
                 "desktop_screenshot_status": "not_collected",
                 "note": "Privacy-limited inspection. Only running process names and targeted FiveM/GTA V files are checked. Selected game logs/resources are analyzed locally and their contents are never uploaded; only matching names and line numbers are retained. No desktop screenshot or personal activity history is collected. Indicators require human review and are not proof of cheating.",
-                "processes": processes,
+                "processes": safe_processes,
             }
             self.report = redact_private_paths(self.report)
             add_localized_indicator_fields(self.report, self.lang)
