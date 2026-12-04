@@ -557,15 +557,15 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
         styles.add(ParagraphStyle(name='DiscordMeta', parent=styles['BodyText'], fontSize=9, leading=13, spaceAfter=5))
         styles.add(ParagraphStyle(name='DiscordPayload', parent=styles['BodyText'], fontName='Courier', fontSize=6.5, leading=8, wordWrap='CJK'))
         pdf_report = dict(report)
-        screenshot_b64 = pdf_report.pop('desktop_screenshot_base64', None)
+        # Legacy reports may contain screenshots from older client versions.
+        # Never include image captures in PDFs or Discord exports.
+        pdf_report.pop('desktop_screenshot_base64', None)
+        pdf_report['desktop_screenshot_status'] = 'not_collected'
         if verdict == 'clean':
-            # Keep the separately consented screenshot attachment for Discord;
-            # omit only detailed inspection findings from the Clean export.
             for key in list(pdf_report):
                 if 'indicator' in key.casefold() or key in ('processes', 'file_artifacts', 'recent_apps_24h', 'recent_files'):
                     pdf_report.pop(key, None)
             pdf_report['discord_export_scope'] = 'Clean review: detailed inspection evidence intentionally omitted from Discord.'
-        screenshot_note = 'Desktop screenshot attached separately to this Discord message.' if screenshot_b64 else 'No desktop screenshot was included.'
         pdf_report = localize_timestamp_fields(pdf_report, report.get('interface_language', 'ar'))
         raw = json.dumps(pdf_report, ensure_ascii=False, indent=2, default=str)[:90000]
         story = [Paragraph('3eN INSPECT — INSPECTION REPORT', styles['Title']),
@@ -579,7 +579,6 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
             Paragraph('<b>Source:</b> ' + escape(str(report_source)), styles['DiscordMeta']),
             Paragraph('<b>Processes reviewed:</b> ' + escape(str(report.get('process_count', len(processes)))), styles['DiscordMeta']),
             *([] if verdict == 'clean' else [Paragraph('<b>Review leads:</b> ' + escape(str(len(findings))), styles['DiscordMeta'])]),
-            Paragraph('<b>Desktop screenshot:</b> ' + escape(screenshot_note), styles['DiscordMeta']),
             Spacer(1, 3*mm), Paragraph('Collected report data (JSON)', styles['Heading2']),
             Preformatted(raw, styles['DiscordPayload'], maxLineLength=110)]
         def draw_discord_pdf_footer(canvas_obj, doc_obj):
@@ -591,19 +590,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
 
         doc.build(story, onFirstPage=draw_discord_pdf_footer, onLaterPages=draw_discord_pdf_footer)
         pdf_data = pdf_buffer.getvalue()
-        import base64
         screenshot_data = None
-        if isinstance(screenshot_b64, str) and screenshot_b64:
-            try:
-                decoded = base64.b64decode(screenshot_b64, validate=True)
-                if decoded[:2] == b'\xff\xd8' and len(decoded) <= 7_500_000:
-                    screenshot_data = decoded
-                else:
-                    print('Desktop screenshot rejected: invalid JPEG signature or size')
-            except (ValueError, TypeError):
-                print('Desktop screenshot rejected: invalid base64 data')
-        if screenshot_data:
-            message['embeds'][0]['image'] = {'url': 'attachment://3eN-Desktop-Screenshot.jpg'}
         boundary = '----3eNReport' + str(report_id)
         body = (('--' + boundary + '\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n').encode()
             + json.dumps(message, ensure_ascii=False).encode('utf-8') + b'\r\n'
