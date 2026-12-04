@@ -334,7 +334,6 @@ def init_db():
             con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS has_password INTEGER NOT NULL DEFAULT 1")
             con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_discord_id_unique ON users(discord_id)")
             con.execute("UPDATE users SET role='inspector' WHERE role='team'")
-            migrate_protected_admin(con)
             con.execute("ALTER TABLE inspection_sessions ADD COLUMN IF NOT EXISTS target_label TEXT NOT NULL DEFAULT ''")
             con.execute("ALTER TABLE inspection_sessions ADD COLUMN IF NOT EXISTS target_discord_id TEXT NOT NULL DEFAULT ''")
             con.execute("ALTER TABLE inspection_sessions ADD COLUMN IF NOT EXISTS target_nickname TEXT NOT NULL DEFAULT ''")
@@ -375,7 +374,6 @@ def init_db():
             con.execute("ALTER TABLE users ADD COLUMN has_password INTEGER NOT NULL DEFAULT 1")
         con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_discord_id_unique ON users(discord_id)")
         con.execute("UPDATE users SET role='inspector' WHERE role='team'")
-        migrate_protected_admin(con)
         session_columns = {row["name"] for row in con.execute("PRAGMA table_info(inspection_sessions)").fetchall()}
         if "target_label" not in session_columns:
             con.execute("ALTER TABLE inspection_sessions ADD COLUMN target_label TEXT NOT NULL DEFAULT ''")
@@ -559,15 +557,15 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
         styles.add(ParagraphStyle(name='DiscordMeta', parent=styles['BodyText'], fontSize=9, leading=13, spaceAfter=5))
         styles.add(ParagraphStyle(name='DiscordPayload', parent=styles['BodyText'], fontName='Courier', fontSize=6.5, leading=8, wordWrap='CJK'))
         pdf_report = dict(report)
-        screenshot_b64 = pdf_report.pop('desktop_screenshot_base64', None)
+        # Legacy reports may contain screenshots from older client versions.
+        # Never include image captures in PDFs or Discord exports.
+        pdf_report.pop('desktop_screenshot_base64', None)
+        pdf_report['desktop_screenshot_status'] = 'not_collected'
         if verdict == 'clean':
-            # Keep the separately consented screenshot attachment for Discord;
-            # omit only detailed inspection findings from the Clean export.
             for key in list(pdf_report):
                 if 'indicator' in key.casefold() or key in ('processes', 'file_artifacts', 'recent_apps_24h', 'recent_files'):
                     pdf_report.pop(key, None)
             pdf_report['discord_export_scope'] = 'Clean review: detailed inspection evidence intentionally omitted from Discord.'
-        screenshot_note = 'Desktop screenshot attached separately to this Discord message.' if screenshot_b64 else 'No desktop screenshot was included.'
         pdf_report = localize_timestamp_fields(pdf_report, report.get('interface_language', 'ar'))
         raw = json.dumps(pdf_report, ensure_ascii=False, indent=2, default=str)[:90000]
         story = [Paragraph('3eN INSPECT — INSPECTION REPORT', styles['Title']),
@@ -581,7 +579,6 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
             Paragraph('<b>Source:</b> ' + escape(str(report_source)), styles['DiscordMeta']),
             Paragraph('<b>Processes reviewed:</b> ' + escape(str(report.get('process_count', len(processes)))), styles['DiscordMeta']),
             *([] if verdict == 'clean' else [Paragraph('<b>Review leads:</b> ' + escape(str(len(findings))), styles['DiscordMeta'])]),
-            Paragraph('<b>Desktop screenshot:</b> ' + escape(screenshot_note), styles['DiscordMeta']),
             Spacer(1, 3*mm), Paragraph('Collected report data (JSON)', styles['Heading2']),
             Preformatted(raw, styles['DiscordPayload'], maxLineLength=110)]
         def draw_discord_pdf_footer(canvas_obj, doc_obj):
@@ -593,27 +590,12 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
 
         doc.build(story, onFirstPage=draw_discord_pdf_footer, onLaterPages=draw_discord_pdf_footer)
         pdf_data = pdf_buffer.getvalue()
-        import base64
         screenshot_data = None
-        if isinstance(screenshot_b64, str) and screenshot_b64:
-            try:
-                decoded = base64.b64decode(screenshot_b64, validate=True)
-                if decoded[:2] == b'\xff\xd8' and len(decoded) <= 7_500_000:
-                    screenshot_data = decoded
-                else:
-                    print('Desktop screenshot rejected: invalid JPEG signature or size')
-            except (ValueError, TypeError):
-                print('Desktop screenshot rejected: invalid base64 data')
-        if screenshot_data:
-            message['embeds'][0]['image'] = {'url': 'attachment://3eN-Desktop-Screenshot.jpg'}
         boundary = '----3eNReport' + str(report_id)
         body = (('--' + boundary + '\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n').encode()
             + json.dumps(message, ensure_ascii=False).encode('utf-8') + b'\r\n'
             + ('--' + boundary + '\r\nContent-Disposition: form-data; name="files[0]"; filename="3eN-Report-' + str(report_id) + '.pdf"\r\nContent-Type: application/pdf\r\n\r\n').encode()
             + pdf_data + b'\r\n')
-        if screenshot_data:
-            body += (('--' + boundary + '\r\nContent-Disposition: form-data; name="files[1]"; filename="3eN-Desktop-Screenshot.jpg"\r\nContent-Type: image/jpeg\r\n\r\n').encode()
-                + screenshot_data + b'\r\n')
         body += ('--' + boundary + '--\r\n').encode()
         req = urllib.request.Request(webhook, data=body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary, 'Accept': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/dlta30/lnspector-Team, 1.0)'}, method='POST')
     except Exception as exc:
@@ -628,7 +610,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
     try:
         with urllib.request.urlopen(req, timeout=25) as response:
             if 200 <= response.status < 300:
-                print('Discord report sent:', report_id, 'pdf=True', 'screenshot=' + str(bool(screenshot_data)))
+                print('Discord report sent:', report_id, 'pdf=True', 'screenshot=False')
                 return True
             print('Discord report upload returned HTTP', response.status)
     except urllib.error.HTTPError as exc:
@@ -640,7 +622,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
     except Exception as exc:
         print('Discord combined attachment upload failed:', type(exc).__name__, str(exc)[:240])
 
-    # Keep the report, PDF, and optional screenshot in a single Discord message.
+    # Keep the report and PDF in a single Discord message; screen captures are never attached.
     # Do not retry attachments as separate webhook posts: that would split the delivery.
     print('Discord combined report delivery failed; attachments were not split into multiple messages:', report_id)
     return False
@@ -676,37 +658,8 @@ def log_action(actor, action):
         con.execute("INSERT INTO audit(actor,action,created_at) VALUES(?,?,?)", (actor, action[:240], now()))
 
 def is_root_admin(user):
-    """Recognize the protected 33ey administrator by either dashboard or Discord username."""
-    if not user:
-        return False
-    identities = (
-        str(user["username"] or "").strip().lstrip("@").casefold(),
-        str(user["discord_username"] or "").strip().lstrip("@").casefold(),
-    )
-    return "33ey" in identities
-
-def migrate_protected_admin(con):
-    """Promote the unique 33ey account before removing the former 15j2 account."""
-    targets = con.execute(
-        "SELECT id FROM users WHERE lower(username)=? OR lower(COALESCE(discord_username,''))=?",
-        ("33ey", "33ey")
-    ).fetchall()
-    if len(targets) != 1:
-        print("Protected-admin transfer skipped: expected exactly one 33ey account.")
-        return
-    target_id = targets[0]["id"]
-    con.execute(
-        "UPDATE users SET role='owner', can_view=1, can_ingest=1 WHERE id=?",
-        (target_id,)
-    )
-    former_accounts = con.execute(
-        "SELECT id FROM users WHERE lower(username)=? OR lower(COALESCE(discord_username,''))=?",
-        ("15j2", "15j2")
-    ).fetchall()
-    for former in former_accounts:
-        if former["id"] != target_id:
-            con.execute("DELETE FROM users WHERE id=?", (former["id"],))
-    print("Protected-admin transfer completed for 33ey; former 15j2 account removed when distinct.")
+    """Administrative authority comes only from the database role, never a username."""
+    return bool(user and user["role"] == "owner")
 
 def current_user():
     # Cache the authenticated user for this request. Decorators and page()
@@ -1124,7 +1077,7 @@ def sessions_page():
             flash("أدخل Server Nickname وDiscord Username.")
             return redirect(url_for("sessions_page"))
         target_label = target_nickname
-        code = secrets.token_urlsafe(6).replace("-", "").replace("_", "")[:8].upper()
+        code = secrets.token_hex(10).upper()
         code_hash = hashlib.sha256(code.encode()).hexdigest()
         created = datetime.now(timezone.utc)
         expires_at = datetime.fromtimestamp(created.timestamp() + 2 * 60 * 60, timezone.utc).isoformat(timespec="seconds")
@@ -1150,7 +1103,7 @@ def sessions_page():
         ).start()
         build_started, build_message = True, "بدأ تجهيز البرنامج في الخلفية."
         share_url = url_for("public_session_page", code=code, _external=True)
-        return page("""<div class="card"><div class="eyebrow">3EN INSPECT · SESSION CREATED</div><h2>تم إنشاء الجلسة</h2><p><b>الشخص:</b> {{ target_label }}</p><p><b>أنشأ الجلسة:</b> {{ creator_name }}{% if creator_username %}<br><small class="muted">@{{ creator_username }}</small>{% endif %}</p><p>رابط تنزيل ملف الفحص</p><div class="notice" dir="ltr" style="text-align:left;overflow-wrap:anywhere"><a href="{{ share_url }}">{{ share_url }}</a></div><button class="btn" type="button" onclick="navigator.clipboard.writeText('{{ share_url }}')">نسخ رابط التنزيل</button><p class="muted">أرسل الرابط لصاحب الجهاز. عند فتحه، ينتظر جاهزية الملف ثم يبدأ تنزيل الحزمة تلقائيًا دون ضغط زر.</p><p id="build-state">{{ build_message }}</p><a class="btn" href="{{ url_for('sessions_page') }}">العودة إلى الجلسات</a></div><script>
+        return page("""<div class="card"><div class="eyebrow">3EN INSPECT · SESSION CREATED</div><h2>تم إنشاء الجلسة</h2><p><b>الشخص:</b> {{ target_label }}</p><p><b>أنشأ الجلسة:</b> {{ creator_name }}{% if creator_username %}<br><small class="muted">@{{ creator_username }}</small>{% endif %}</p><p>رابط تنزيل ملف الفحص</p><div class="notice" dir="ltr" style="text-align:left;overflow-wrap:anywhere"><a href="{{ share_url }}">{{ share_url }}</a></div><button class="btn" type="button" onclick="navigator.clipboard.writeText('{{ share_url }}')">نسخ رابط التنزيل</button><p class="muted">أرسل الرابط لصاحب الجهاز. سيظهر زر التنزيل بعد اكتمال البناء، ولن يبدأ أي تنزيل تلقائيًا.</p><p id="build-state">{{ build_message }}</p><a class="btn" href="{{ url_for('sessions_page') }}">العودة إلى الجلسات</a></div><script>
 const state=document.getElementById('build-state');
 async function checkBuild(){try{const r=await fetch('{{ url_for("session_build_status",code=code) }}',{cache:'no-store'});const d=await r.json();state.textContent=d.message||({'ready':'اكتمل تجهيز البرنامج.','building':'يتم تجهيز البرنامج…','failed':'فشل البناء.','needs_setup':'إعدادات البناء غير مكتملة.'}[d.state]||'جارٍ التجهيز…');if(['failed','needs_setup','missing','api_error'].includes(d.state))return;}catch(e){state.textContent='تعذر التحقق من البناء؛ أعد المحاولة.';return;}setTimeout(checkBuild,10000)}checkBuild();
 </script>""", code=code, target_label=target_label, creator_name=(user["discord_server_name"] or user["discord_username"] or user["username"]), creator_username=user["discord_username"], share_url=share_url, build_message=("بدأنا تجهيز البرنامج المخصص." if build_started else build_message))
@@ -1175,7 +1128,7 @@ def session_hero_asset():
 def public_session_page(code):
     code = code.upper()
     with db() as con:
-        row = con.execute("SELECT display_code,target_label,expires_at,status FROM inspection_sessions WHERE display_code=?", (code,)).fetchone()
+        row = con.execute("SELECT display_code,expires_at,status FROM inspection_sessions WHERE display_code=?", (code,)).fetchone()
     if not row: abort(404)
     if row["status"] != "open" or datetime.fromisoformat(row["expires_at"].replace("Z","+00:00")) < datetime.now(timezone.utc):
         return """<!doctype html><html lang="en"><meta charset="utf-8"><title>3EN INSPECT</title><body style="margin:0;background:#08070d;color:#ff3154;font:900 22px Segoe UI;display:grid;place-items:center;height:100vh">SESSION UNAVAILABLE</body></html>""", 410
@@ -1194,15 +1147,16 @@ main{width:min(680px,100%);min-height:330px;display:flex;flex-direction:column;a
 .track{width:min(390px,90%);height:7px;background:#26131e;border-radius:20px;overflow:hidden;margin-top:19px;border:1px solid #512039}
 .fill{height:100%;width:34%;border-radius:20px;background:linear-gradient(90deg,#a80f4b,#ff2b78,#ff8ab5);animation:build 1.8s ease-in-out infinite alternate}
 @keyframes build{from{transform:translateX(-75%);width:28%}to{transform:translateX(250%);width:48%}}
-.status.error{color:#ff5265}.status.ready{color:#65e6a1}
+.status.error{color:#ff5265}.status.ready{color:#65e6a1}.download{margin-top:22px;padding:14px 24px;background:#e8294b;color:#fff;text-decoration:none;font-weight:800;border-radius:10px;letter-spacing:.08em}
 @media(max-width:480px){main{padding:36px 18px;min-height:310px}.brand{margin-bottom:36px}}
 </style></head><body><main>
 <div class="brand"><b>3EN</b> INSPECT</div>
 <div class="label">PRIVATE INSPECTION SESSION FOR</div>
-<div class="name">{{ row['target_label'] }}</div>
+<div class="name">AUTHORIZED INSPECTION SESSION</div>
 <div id="buildStatus" class="status">BUILDING YOUR INSPECTION FILE...</div>
-<div id="buildHint" class="hint">Please keep this page open. Your download will start automatically when ready.</div>
+<div id="buildHint" class="hint">When the file is ready, review the details and choose Download.</div>
 <div id="buildTrack" class="track"><div class="fill"></div></div>
+<a id="downloadLink" class="download" style="display:none" href="#" rel="nofollow">DOWNLOAD INSPECTION APP</a>
 </main>
 <script>
 let downloadStarted=false, stopped=false;
@@ -1217,7 +1171,7 @@ async function checkBuild(){
   if(d.state==='ready'){
    downloadStarted=true;statusEl.textContent='BUILD COMPLETE — STARTING DOWNLOAD';statusEl.className='status ready';
    hintEl.textContent='Your inspection file is ready.';trackEl.style.display='none';
-   window.location.assign('{{ url_for("download_session_build",code=code) }}');return;
+   const downloadLink=document.getElementById('downloadLink');downloadLink.href='{{ url_for("download_session_build",code=code) }}';downloadLink.style.display='inline-flex';return;
   }
   if(['failed','needs_setup','missing','api_error','dispatch_failed'].includes(d.state)){
    stopped=true;statusEl.textContent='BUILD COULD NOT BE COMPLETED';statusEl.className='status error';
@@ -1379,7 +1333,7 @@ def start_inspection_session():
         abort(415)
     data = request.get_json(silent=True) or {}
     code = str(data.get("session_code", "")).strip().upper()
-    if len(code) < 6 or len(code) > 20:
+    if not re.fullmatch(r"[A-F0-9]{20}", code):
         abort(401, "رمز الجلسة غير صالح.")
     code_hash = hashlib.sha256(code.encode()).hexdigest()
     with db() as con:
@@ -1402,14 +1356,14 @@ def start_inspection_session():
 def ingest_session_report():
     if not request.is_json:
         abort(415)
-    # The optional desktop screenshot is base64-encoded inside this JSON request.
-    if len(request.get_data()) > 32 * 1024 * 1024:
+    # Reports are deliberately small: desktop screenshots and other image payloads are not accepted.
+    if len(request.get_data()) > 4 * 1024 * 1024:
         abort(413)
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         abort(400)
     code = str(data.get("session_code", "")).strip().upper()
-    if len(code) < 6 or len(code) > 20:
+    if not re.fullmatch(r"[A-F0-9]{20}", code):
         abort(401)
     code_hash = hashlib.sha256(code.encode()).hexdigest()
     with db() as con:
@@ -1422,6 +1376,10 @@ def ingest_session_report():
         payload = data.get("report", {})
         if not isinstance(payload, (dict, list)):
             abort(400, "report must be a JSON object or array.")
+        if isinstance(payload, dict) and any(
+            key in payload for key in ("desktop_screenshot_base64", "screenshot", "screen_capture")
+        ):
+            abort(400, "Desktop screenshots and screen captures are not accepted.")
         label = str(data.get("computer_label", "Unspecified"))[:100]
         summary = str(data.get("summary", ""))[:1000]
         cur = con.execute("INSERT INTO reports(session_id,computer_label,created_at,summary,payload,submitted_by) VALUES(?,?,?,?,?,?)",
@@ -2206,8 +2164,7 @@ def users_page():
                     log_action(actor["username"],"updated permissions for "+target["username"])
                     flash("Permissions updated.")
         elif action=="role":
-            # 33ey can change ranks for all other accounts, including Inspect Managers.
-            # Other Inspect Managers can change only accounts below their rank.
+            # Only database owners may change account roles.
             if not is_root_admin(actor) and actor["role"] != "owner": abort(403)
             uid=request.form.get("user_id","")
             role=request.form.get("role","viewer")
@@ -2230,8 +2187,7 @@ def users_page():
                         log_action(actor["username"],"changed role for "+target["username"]+" to "+role)
                         flash("Role updated.")
         elif action=="delete":
-            # 33ey may delete every lower rank, including Inspect Managers.
-            # Other Inspect Managers may delete only accounts below their own rank.
+            # Only owners may delete staff accounts.
             if not is_root_admin(actor) and actor["role"] != "owner":
                 abort(403)
             uid = request.form.get("user_id", "").strip()
@@ -2419,6 +2375,23 @@ def ensure_database_initialized():
         _db_initialized = True
         print("Dashboard database:", "PostgreSQL (DATABASE_URL)" if DATABASE_URL else str(DB_PATH))
         print("Persistent disk mounted:", Path("/var/data").is_mount() if os.environ.get("RENDER") else "Cloudflare/local")
+
+@app.after_request
+def apply_security_headers(response):
+    """Set browser hardening headers and prevent caching of session credentials and reports."""
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.path.startswith((
+        "/public/session/",
+        "/api/session-build/",
+        "/sessions/",
+        "/api/v1/",
+    )):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 if __name__ == "__main__":
     if not OWNER_PASSWORD:

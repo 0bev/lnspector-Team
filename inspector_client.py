@@ -65,34 +65,6 @@ def sha256_file(path):
     except (OSError, PermissionError):
         return None
 
-def capture_desktop_screenshot_base64(max_bytes=7_200_000):
-    """Capture every connected desktop display only after the user explicitly opts in."""
-    from io import BytesIO
-    import base64
-    from PIL import ImageGrab
-
-    image = ImageGrab.grab(all_screens=True)
-    image = image.convert("RGB")
-    buffer = BytesIO()
-    quality = 82
-    while True:
-        buffer.seek(0)
-        buffer.truncate(0)
-        image.save(buffer, format="JPEG", quality=quality, optimize=True, progressive=True)
-        data = buffer.getvalue()
-        if len(data) <= max_bytes:
-            return base64.b64encode(data).decode("ascii")
-        if quality > 48:
-            quality -= 8
-            continue
-        width, height = image.size
-        if max(width, height) <= 1600:
-            raise RuntimeError("تعذر ضغط لقطة الشاشة إلى الحجم الآمن المسموح.")
-        scale = 0.8
-        image = image.resize((max(1, int(width * scale)), max(1, int(height * scale))))
-        quality = 72
-
-
 def utc_timestamp(value):
     try:
         return datetime.fromtimestamp(float(value), timezone.utc).isoformat(timespec="seconds")
@@ -1723,19 +1695,18 @@ class InspectorApp(tk.Tk):
         canvas.create_rectangle(card_x1, card_y1, card_x2, card_y2, fill="#090a12", stipple="gray50", outline="#67213f", width=2)
         canvas.create_rectangle(card_x1+16, card_y1+18, card_x1+21, card_y2-18, fill=pink, outline="")
         terms = [
-            ("By using 3EN INSPECT, you agree to the following terms and conditions.", 13, white, "normal"),
-            ("1. 3EN INSPECT — LICENSE TERMS", 12, pink, "bold"),
-            ("This tool is provided by 3EN Inspect Team for authorized cybersecurity and digital forensic inspection.", 10, white, "normal"),
-            ("You must have permission from the device owner before starting an inspection.", 10, white, "normal"),
-            ("2. PRIVACY & EVIDENCE", 12, pink, "bold"),
-            ("The client collects the stated system, process, file metadata and FiveM / GTA V indicators.", 10, white, "normal"),
-            ("A FULL-DESKTOP SCREENSHOT of all connected displays and visible windows is captured when you start the scan after accepting these terms.", 10, white, "normal"),
-            ("The screenshot and inspection report are stored with this private session report and made available to the assigned inspector.", 10, white, "normal"),
-            ("Files are not executed, changed or deleted. Selected text indicators are analyzed locally.", 10, white, "normal"),
-            ("A suspicious indicator is a lead for human review — it is not proof of cheating by itself.", 10, white, "normal"),
-            ("3. REPORT DELIVERY", 12, pink, "bold"),
-            ("Clicking I AGREE confirms these terms, including desktop screenshot capture and report delivery.", 10, white, "normal"),
-            ("Contact: 3EN INSPECT TEAM", 10, muted, "bold"),
+            ("By using 3EN INSPECT, you agree to this limited inspection.", 13, white, "normal"),
+            ("1. AUTHORIZATION", 12, pink, "bold"),
+            ("Only run this scan on your own device or with the device owner's permission.", 10, white, "normal"),
+            ("2. WHAT IS CHECKED", 12, pink, "bold"),
+            ("Running process names and targeted FiveM / GTA V installation files only.", 10, white, "normal"),
+            ("Selected game logs/resources are checked locally; only matched names and line numbers are sent.", 10, white, "normal"),
+            ("3. WHAT IS NEVER COLLECTED", 12, pink, "bold"),
+            ("No screenshot, personal folders, browser data, chats, photos, passwords or personal documents.", 10, white, "normal"),
+            ("No Recycle Bin, USB, Defender, Recent, Prefetch or general software history.", 10, white, "normal"),
+            ("No file contents are uploaded; no files are changed, deleted or executed.", 10, white, "normal"),
+            ("4. REPORT", 12, pink, "bold"),
+            ("Starting the scan sends this limited report to the assigned inspector. Indicators are not proof of cheating.", 10, white, "normal"),
         ]
         y = card_y1 + 30
         for text, size, color, weight in terms:
@@ -2001,17 +1972,10 @@ class InspectorApp(tk.Tk):
             messagebox.showerror(APP, self._t("تعذر التحقق من صلاحية الجلسة. لم يبدأ الفحص حفاظًا على منع التكرار. ", "Could not validate the session. Inspection did not start to prevent reuse. ") + type(exc).__name__)
             return
 
-        # Capture the complete desktop only after the user has accepted the terms
-        # and explicitly pressed START INSPECTION. The terms disclose dashboard delivery.
+        # Privacy by default: this client never captures or uploads desktop screenshots.
         self.desktop_screenshot_base64 = None
         self.desktop_screenshot_captured_at = None
-        self.desktop_screenshot_status = "capture_failed"
-        try:
-            self.desktop_screenshot_base64 = capture_desktop_screenshot_base64()
-            self.desktop_screenshot_captured_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            self.desktop_screenshot_status = "captured"
-        except Exception as exc:
-            self.desktop_screenshot_status = "capture_unavailable:" + type(exc).__name__
+        self.desktop_screenshot_status = "not_collected"
 
         self.scan_stage = "progress"
         self.scan_running = True
@@ -2019,94 +1983,81 @@ class InspectorApp(tk.Tk):
         threading.Thread(target=self._scan_worker, daemon=True).start()
 
     def _scan_worker(self):
+        """Collect only narrow game-related evidence; never inspect general personal activity."""
         try:
-            # Focus the report on relevant evidence instead of enumerating ordinary Windows/app files.
             all_processes = collect_processes(self.update_progress)
             processes = [
                 row for row in all_processes
                 if row.get("indicator_matches") or row.get("game_context")
             ]
-            self.update_progress(25, "جمع القرائن المرتبطة فقط...")
-            # General user/application inventory was previously defined but never invoked.
-            # Run it within strict bounds and retain only indicator matches for the report.
-            general_files = collect_files(self.update_progress, max_files=5000, max_scan_seconds=25)
+            self.update_progress(20, "جمع مؤشرات العمليات المرتبطة بالألعاب فقط...")
+            fivem_files = collect_fivem_artifacts(
+                self.update_progress, max_files=1800, max_scan_seconds=10
+            )
+            fivem_log_findings = collect_fivem_log_evidence(
+                self.update_progress, max_files=80, max_scan_seconds=12
+            )
+            fivem_script_findings = collect_fivem_script_evidence(
+                self.update_progress, max_files=250, max_scan_seconds=12
+            )
+            binary_analysis = analyze_fivem_binaries(
+                fivem_files, self.update_progress, max_files=100
+            )
             files = [
-                row for row in general_files
-                if row.get("indicator_matches")
-            ]
-            fivem_files = collect_fivem_artifacts(self.update_progress, max_files=3500, max_scan_seconds=12)
-            fivem_log_findings = collect_fivem_log_evidence(self.update_progress, max_files=160)
-            fivem_script_findings = collect_fivem_script_evidence(self.update_progress, max_files=500)
-            binary_analysis = analyze_fivem_binaries(fivem_files, self.update_progress, max_files=180)
-            deleted_file_findings = collect_deleted_file_evidence(
-                self.update_progress, max_entries=1000, max_scan_seconds=6, language=self.lang
-            )
-            amcache_findings = collect_amcache_evidence(
-                self.update_progress, max_entries=1200, max_scan_seconds=4, language=self.lang
-            )
-            defender_events, defender_status = collect_defender_history(
-                self.update_progress, max_events=120, days=60, language=self.lang
-            )
-            usb_history, usb_status = collect_usb_device_history(
-                self.update_progress, max_devices=120, language=self.lang
-            )
-            # Keep matched indicators and selected RPF context only; omit routine OS/app inventory rows.
-            # Retain a useful baseline of game executables/plugins as well as flagged files.
-            # This lets the report show what was actually inspected, not only positive matches.
-            game_binary_extensions = {".exe", ".dll", ".asi"}
-            files.extend([
                 row for row in fivem_files
                 if row.get("indicator_matches")
-                or str(row.get("file_name") or "").casefold().endswith(".rpf")
-                or os.path.splitext(str(row.get("file_name") or ""))[1].casefold() in game_binary_extensions
-            ])
-            files.extend([row for row in fivem_log_findings if row.get("indicator_matches")])
-            files.extend([row for row in fivem_script_findings if row.get("indicator_matches")])
-            files.extend([row for row in deleted_file_findings if row.get("indicator_matches") or row.get("game_context")])
-            files.extend([row for row in amcache_findings if row.get("indicator_matches")])
-            # Newest available last-access timestamp first; fall back to last modification.
-            group_order = {
-                "ملفات FiveM وGTA V": 0,
-                "سجلات FiveM وCitizenFX": 1,
-                "سكربتات وإعدادات FiveM": 2,
-                "آثار ملفات محذوفة": 3,
-                "ملفات برامج المستخدم": 4,
-                "Windows Amcache": 5,
-            }
-            # Stable multi-key ordering: game evidence first, matched indicators next,
-            # then newest available access/modification timestamp within each group.
-            files.sort(key=lambda item: item.get("accessed_at") or item.get("modified_at") or item.get("created_at") or "", reverse=True)
-            files.sort(key=lambda item: 0 if item.get("indicator_matches") else 1)
-            files.sort(key=lambda item: group_order.get(item.get("scan_group"), 9))
+                or os.path.splitext(str(row.get("file_name") or ""))[1].casefold() in {".exe", ".dll", ".asi"}
+            ]
+            files.extend(row for row in fivem_log_findings if row.get("indicator_matches"))
+            files.extend(row for row in fivem_script_findings if row.get("indicator_matches"))
             verify_authenticode_signatures(processes, files, self.update_progress)
-            recent_apps = collect_recent_apps(all_processes, self.update_progress, deleted_file_findings, self.lang)
-            recent_apps = [
-                row for row in recent_apps
-                if row.get("indicator_matches") or row.get("deleted_file_name_match")
-                or any(term in str(row.get("app_name") or "").casefold() for term in ("fivem", "citizenfx", "gta5"))
-            ]
-            recent_files = collect_recent_files(
-                self.update_progress, deleted_file_findings=deleted_file_findings, language=self.lang
+            evidence_quality = finalize_evidence_quality(processes, files, [], [])
+            matches = [p for p in processes if p.get("indicator_matches")]
+            file_matches = [item for item in files if item.get("indicator_matches")]
+            fivem_matches = [item for item in fivem_files if item.get("indicator_matches")]
+
+            # Data minimization: never transmit PIDs, full executable paths, timestamps,
+            # file hashes, file sizes, or unrelated process metadata.
+            process_fields = (
+                "process_name", "file_name", "indicator_matches", "indicator_category",
+                "game_context", "assessment", "signature_status", "signature_label",
             )
-            # Keep suspicious Recent entries and shortcuts that point into FiveM/GTA locations.
-            # A Recent shortcut is only metadata; its timestamp is not proof that the target was executed.
-            recent_files = [
-                row for row in recent_files
-                if find_indicator_matches(row.get("file_name"), row.get("target_path"))
-                or any(term in str(row.get("target_path") or "").casefold()
-                       for term in ("\\fivem\\", "\\citizenfx\\", "\\grand theft auto\\", "\\gta v\\"))
+            file_fields = (
+                "artifact_type", "scan_group", "source", "file_name", "indicator_matches",
+                "indicator_category", "assessment", "evidence_confidence", "evidence_reason",
+                "fivem_indicator_categories", "matched_line_numbers", "matched_line_count",
+                "signature_status", "signature_label", "content_uploaded",
+            )
+            safe_processes = [
+                {key: row.get(key) for key in process_fields if key in row}
+                for row in processes
             ]
-            evidence_quality = finalize_evidence_quality(processes, files, recent_apps, recent_files)
-            matches = [p for p in processes if p["indicator_matches"]]
-            file_matches = [item for item in files if item["indicator_matches"]]
-            fivem_matches = [item for item in fivem_files if item["indicator_matches"]]
+            safe_files = [
+                {key: row.get(key) for key in file_fields if key in row}
+                for row in files
+            ]
+
+            # Remove the Windows account name from any remaining path-like values.
+            home_path = os.path.abspath(str(Path.home()))
+            def redact_private_paths(value):
+                if isinstance(value, dict):
+                    return {key: redact_private_paths(item) for key, item in value.items()}
+                if isinstance(value, list):
+                    return [redact_private_paths(item) for item in value]
+                if isinstance(value, str):
+                    if home_path:
+                        value = re.sub(re.escape(home_path), r"C:\\Users\\[redacted]", value, flags=re.IGNORECASE)
+                    value = re.sub(r"(?i)C:\\Users\\[^\\]+", r"C:\\Users\\[redacted]", value)
+                    return value
+                return value
+
             self.report = {
                 "product": "3EN INSPECT",
                 "signature": "3eN INSPECT TEAM",
                 "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "device_label": platform.node()[:100] or "Unknown",
-                "platform": platform.platform()[:200],
-                "scan_scope": "Bounded inventory of user folders and selected third-party app locations only (up to 5,000 items or 25 seconds); Windows/system directories and Windows components are not traversed; plus read-only Windows Amcache inventory metadata (up to 2,500 registry entries or 8 seconds; relevant game-context records and name/path leads only; Amcache presence is not proof of execution); targeted FiveM/GTA V install, CitizenFX, and user Documents locations (up to 3,500 items or 12 seconds; EXE/DLL/ASI/LUA/LUAC/JSON/CFG/INI/LOG/DAT/BIN/ZIP/RAR/7Z/RPF/META/XML); selected FiveM/CitizenFX text logs are scanned with strict file/byte/time limits and only marker names and line numbers are reported, never log contents; selected FiveM/CitizenFX resource and configuration text files are also checked locally with strict file/byte/time limits; only matched indicators and line numbers are retained, never file contents; Windows Recycle Bin $I metadata is checked on C: and D: for selected executable/script/config/archive file types, without reading or restoring deleted file contents; all currently running processes plus Windows Prefetch evidence from the last 24 hours; read-only Microsoft Defender Operational history events 1116-1119 for the previous 60 days; read-only USB/USBSTOR registry history with hashed instance identifiers; Authenticode verification for EXE/DLL; metadata only, archives are not opened, and file contents are never uploaded",
+                "device_label": "Windows device",
+                "platform": platform.system() + " " + platform.release(),
+                "scan_scope": "Limited to running process names and targeted FiveM/GTA V installation locations. Selected game logs and resource files are analyzed locally; only matching file names, indicator names and line numbers are retained. No desktop screenshot, personal folders, browser data, chats, photos, passwords, general recent activity, Recycle Bin, USB history, Defender history, Prefetch or general software inventory is collected.",
                 "process_count": len(processes),
                 "indicator_match_count": len(matches) + len(file_matches),
                 "unique_indicator_file_count": evidence_quality["unique_indicator_file_count"],
@@ -2114,42 +2065,43 @@ class InspectorApp(tk.Tk):
                 "high_confidence_finding_count": evidence_quality["high_confidence_finding_count"],
                 "medium_confidence_finding_count": evidence_quality["medium_confidence_finding_count"],
                 "low_confidence_finding_count": evidence_quality["low_confidence_finding_count"],
-                "file_count": len(files),
-                "file_artifact_count": len(files),
-                "user_file_inventory_count": len(general_files),
+                "file_count": len(safe_files),
+                "file_artifact_count": len(safe_files),
+                "user_file_inventory_count": 0,
                 "file_indicator_match_count": len(file_matches),
                 "fivem_artifact_count": len(fivem_files),
                 "binary_analysis": binary_analysis,
                 "fivem_indicator_match_count": len(fivem_matches) + sum(1 for item in fivem_log_findings if item.get("indicator_matches")),
-                "fivem_log_files_with_indicators": len(fivem_log_findings),
+                "fivem_log_files_with_indicators": sum(1 for item in fivem_log_findings if item.get("indicator_matches")),
                 "fivem_log_line_matches": sum(item.get("matched_line_count", 0) for item in fivem_log_findings),
-                "fivem_script_files_with_indicators": len(fivem_script_findings),
+                "fivem_script_files_with_indicators": sum(1 for item in fivem_script_findings if item.get("indicator_matches")),
                 "fivem_script_line_matches": sum(item.get("matched_line_count", 0) for item in fivem_script_findings),
-                "deleted_file_evidence_count": len(deleted_file_findings),
-                "deleted_suspicious_file_count": sum(1 for item in deleted_file_findings if item.get("indicator_matches")),
-                "deleted_fivem_file_count": sum(1 for item in deleted_file_findings if item.get("game_context")),
-                "amcache_record_count": len(amcache_findings),
-                "amcache_indicator_count": sum(1 for item in amcache_findings if item.get("indicator_matches")),
-                "defender_history": defender_events,
-                "defender_history_status": defender_status,
-                "usb_device_history": usb_history,
-                "usb_device_history_status": usb_status,
-                "file_artifacts": files,
-                "recent_apps_24h": recent_apps,
-                "recent_apps_24h_count": len(recent_apps),
-                "recent_files": recent_files,
-                "recent_files_count": len(recent_files),
+                "deleted_file_evidence_count": 0,
+                "deleted_suspicious_file_count": 0,
+                "deleted_fivem_file_count": 0,
+                "amcache_record_count": 0,
+                "amcache_indicator_count": 0,
+                "defender_history": [],
+                "defender_history_status": {"status": "not_collected"},
+                "usb_device_history": [],
+                "usb_device_history_status": {"status": "not_collected"},
+                "file_artifacts": safe_files,
+                "recent_apps_24h": [],
+                "recent_apps_24h_count": 0,
+                "recent_files": [],
+                "recent_files_count": 0,
                 "signature_verified_count": sum(1 for row in list(processes) + list(files) if row.get("signature_status") == "verified"),
                 "signature_unverified_count": sum(1 for row in list(processes) + list(files) if row.get("signature_status") == "unverified"),
                 "game_process_context": sorted({game for proc in processes for game in proc.get("game_context", [])}),
-                "note": "Configured names and paths are indicators for manual review, not proof of cheating. The report includes a bounded user/application-file inventory with Windows/system locations excluded, plus a targeted metadata inventory of common FiveM/GTA V and CitizenFX locations and relevant file extensions. Selected FiveM/CitizenFX text logs are checked locally for specific known tool markers; only marker names and line numbers are retained, never log text. Selected FiveM resource/configuration text files are also checked locally; targeted EXE/DLL/ASI/BIN game binaries receive bounded SHA-256 hashing and local static string triage for known tool names and multiple process-memory API markers; only hashes and marker names are retained, never binary contents. Selected resources for known tool names and combinations of gameplay-manipulation indicators; only matched marker names and line numbers are retained, never file text. Windows Recycle Bin metadata is also checked for selected security-relevant file types (up to 1,000 entries or 6 seconds); only filename, approximate deletion time, size, and a coarse folder category are retained, not the original full path or deleted contents. This does not detect every permanently deleted file and does not perform recovery. The report also includes read-only Microsoft Defender Operational detection/action event metadata (IDs 1116-1119, bounded to 90 days) and USB/USBSTOR registry history; USB registry entries are historical records, not proof of current connection or removal, and serial-like instance identifiers are hashed. The report also includes bounded, read-only Amcache inventory metadata for relevant FiveM/GTA V context and name/path leads; Amcache inventory is not proof of execution. The recent activity section includes every process still running at scan time, marks processes started within the last 24 hours, and adds Windows Prefetch execution evidence from the last 24 hours where available; Prefetch timestamps are approximate and may be unavailable if disabled. File timestamps show last modification, not last execution; archives are not opened; only selected FiveM/CitizenFX text logs are read locally for specific known markers, and their text is never uploaded; file contents are never uploaded. Valid Authenticode signatures identify a verified publisher but do not prove a program is harmless. Coverage is bounded by time and item limits and cannot guarantee detection of every cheat. Dates are retained in UTC and local display format. A full-desktop screenshot is captured after the user accepts the inspection terms and explicitly starts the one-time inspection; it is retained with the private report for the assigned inspector. No files are modified and no processes are terminated.",
-                "processes": processes,
+                "desktop_screenshot_status": "not_collected",
+                "note": "Privacy-limited inspection. Only running process names and targeted FiveM/GTA V files are checked. Selected game logs/resources are analyzed locally and their contents are never uploaded; only matching names and line numbers are retained. No desktop screenshot or personal activity history is collected. Indicators require human review and are not proof of cheating.",
+                "processes": safe_processes,
             }
+            self.report = redact_private_paths(self.report)
             add_localized_indicator_fields(self.report, self.lang)
             self.update_progress(100, "اكتمل الفحص وتجهيز التقرير.")
             self.scan_running = False
             self.delivery_status = "pending"
-            # Hold the completed 100% state briefly so the user can see it before the completion screen.
             self.after(1200, self._show_report)
         except Exception as exc:
             self.scan_running = False
@@ -2235,14 +2187,8 @@ class InspectorApp(tk.Tk):
             endpoint = self.active_dashboard_url.rstrip("/") + "/api/v1/session-report"
             if hasattr(self, "status"):
                 self.status.set(self._t("جارٍ إرسال التقرير إلى لوحة المسؤول…", "Sending report to the inspector dashboard…"))
-            # Include the screenshot only when it was successfully captured after
-            # explicit acceptance of the screenshot disclosure in the consent terms.
-            if getattr(self, "desktop_screenshot_base64", None):
-                self.report["desktop_screenshot_base64"] = self.desktop_screenshot_base64
-                self.report["desktop_screenshot_captured_at"] = self.desktop_screenshot_captured_at
-                self.report["desktop_screenshot_status"] = "captured"
-            else:
-                self.report["desktop_screenshot_status"] = getattr(self, "desktop_screenshot_status", "not_captured")
+            # Screenshots are intentionally never collected or transmitted.
+            self.report["desktop_screenshot_status"] = "not_collected"
             summary_text = (
                 f"{self.report['review_label_ar']} — {self.report['indicator_match_count']} مؤشرات عمليات "
                 f"و{self.report.get('file_indicator_match_count', 0)} مؤشرات ملفات للمراجعة"
@@ -2489,8 +2435,8 @@ class InspectorApp(tk.Tk):
             story.extend([
                 Spacer(1, 5*mm),
                 Paragraph(pdf_text(T("نطاق الفحص والقيود","Scope and limitations")), styles["SectionTitle"]),
-                Paragraph(pdf_text(T("هذا فحص موجّه ومحدود لمواقع FiveM وCitizenFX وGTA V الشائعة، ومجلدات مستخدم وبرامج محددة، والعمليات الجارية، وسجلات وملفات موارد مختارة، وبيانات Windows Prefetch وRecent وسلة المحذوفات. لا يفحص كل المواقع أو كل أنواع الغش ولا يضمن اكتشافها جميعًا.", "This is a targeted, bounded inspection of common FiveM, CitizenFX and GTA V locations, selected user/application folders, running processes, selected text logs and resource files, Windows Prefetch metadata, the Windows Recent shortcut folder, and Windows Recycle Bin metadata. It does not inspect every location or every possible cheat, and it cannot guarantee detection of all cheats.")), styles["MutedNote"]),
-                Paragraph(pdf_text(T("وقت اختصار Recent لا يثبت وحده أن الملف فُتح. أوقات Prefetch قرائن تشغيل تقريبية وقد لا تتوفر. سجلات سلة المحذوفات تشمل العناصر التي ما زالت بياناتها موجودة فقط؛ لا تتم استعادة الملفات المحذوفة نهائيًا. لا يتم تشغيل الملفات أو تعديلها أو رفع محتواها. تُحلل ملفات السجلات والموارد محليًا، وتُحفظ أسماء المؤشرات وأرقام الأسطر فقط. المؤشرات تستلزم مراجعة بشرية ولا تثبت الغش، والتوقيع الرقمي الصحيح لا يضمن سلامة البرنامج.", "A Recent shortcut timestamp is not definitive proof that a file was opened. Prefetch timestamps are approximate execution evidence and may be unavailable. Recycle Bin records cover items still represented by Windows Recycle Bin metadata only; permanently deleted files are not recovered. Files are not executed, deleted, modified, or uploaded as content. Log/resource text is analyzed locally; only matched indicator names and line numbers are retained. Indicators are leads for human review, not proof of cheating. A valid digital signature does not guarantee software is safe.")), styles["MutedNote"]),
+                 Paragraph(pdf_text(T("نطاق الفحص محدود بأسماء العمليات الجارية ومواقع تثبيت FiveM وGTA V المحددة. تُحلل سجلات وملفات موارد اللعبة المختارة محليًا، ولا يُرسل إلا اسم الملف والمؤشرات وأرقام الأسطر المطابقة. لا تُفحص المجلدات الشخصية أو سجل التصفح أو المحادثات أو الصور أو كلمات المرور أو سجل نشاط Windows الشخصي.", "The scan is limited to running process names and selected FiveM/GTA V installation locations. Selected game logs and resource files are analyzed locally; only matching file names, indicators and line numbers are sent. Personal folders, browser history, chats, photos, passwords and personal Windows activity history are not inspected.")), styles["MutedNote"]),
+                 Paragraph(pdf_text(T("لا تُلتقط صور للشاشة، ولا تُجمع بيانات سلة المحذوفات أو USB أو Defender أو Recent أو Prefetch. لا يتم رفع محتوى الملفات أو تعديلها أو حذفها أو تشغيلها. المؤشرات تستلزم مراجعة بشرية ولا تثبت الغش.", "No screenshots are taken, and no Recycle Bin, USB, Defender, Recent or Prefetch history is collected. File contents are not uploaded, and files are not modified, deleted or executed. Indicators require human review and are not proof of cheating.")), styles["MutedNote"]),
                 Paragraph(pdf_text(T("3EN Inspect Team — الحقوق محفوظة","3EN Inspect Team — All rights reserved")), styles["MutedNote"])
             ])
             def draw_client_pdf_footer(canvas_obj, doc_obj):
