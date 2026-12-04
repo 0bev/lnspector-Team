@@ -334,7 +334,6 @@ def init_db():
             con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS has_password INTEGER NOT NULL DEFAULT 1")
             con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_discord_id_unique ON users(discord_id)")
             con.execute("UPDATE users SET role='inspector' WHERE role='team'")
-            migrate_protected_admin(con)
             con.execute("ALTER TABLE inspection_sessions ADD COLUMN IF NOT EXISTS target_label TEXT NOT NULL DEFAULT ''")
             con.execute("ALTER TABLE inspection_sessions ADD COLUMN IF NOT EXISTS target_discord_id TEXT NOT NULL DEFAULT ''")
             con.execute("ALTER TABLE inspection_sessions ADD COLUMN IF NOT EXISTS target_nickname TEXT NOT NULL DEFAULT ''")
@@ -375,7 +374,6 @@ def init_db():
             con.execute("ALTER TABLE users ADD COLUMN has_password INTEGER NOT NULL DEFAULT 1")
         con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_discord_id_unique ON users(discord_id)")
         con.execute("UPDATE users SET role='inspector' WHERE role='team'")
-        migrate_protected_admin(con)
         session_columns = {row["name"] for row in con.execute("PRAGMA table_info(inspection_sessions)").fetchall()}
         if "target_label" not in session_columns:
             con.execute("ALTER TABLE inspection_sessions ADD COLUMN target_label TEXT NOT NULL DEFAULT ''")
@@ -676,37 +674,8 @@ def log_action(actor, action):
         con.execute("INSERT INTO audit(actor,action,created_at) VALUES(?,?,?)", (actor, action[:240], now()))
 
 def is_root_admin(user):
-    """Recognize the protected 33ey administrator by either dashboard or Discord username."""
-    if not user:
-        return False
-    identities = (
-        str(user["username"] or "").strip().lstrip("@").casefold(),
-        str(user["discord_username"] or "").strip().lstrip("@").casefold(),
-    )
-    return "33ey" in identities
-
-def migrate_protected_admin(con):
-    """Promote the unique 33ey account before removing the former 15j2 account."""
-    targets = con.execute(
-        "SELECT id FROM users WHERE lower(username)=? OR lower(COALESCE(discord_username,''))=?",
-        ("33ey", "33ey")
-    ).fetchall()
-    if len(targets) != 1:
-        print("Protected-admin transfer skipped: expected exactly one 33ey account.")
-        return
-    target_id = targets[0]["id"]
-    con.execute(
-        "UPDATE users SET role='owner', can_view=1, can_ingest=1 WHERE id=?",
-        (target_id,)
-    )
-    former_accounts = con.execute(
-        "SELECT id FROM users WHERE lower(username)=? OR lower(COALESCE(discord_username,''))=?",
-        ("15j2", "15j2")
-    ).fetchall()
-    for former in former_accounts:
-        if former["id"] != target_id:
-            con.execute("DELETE FROM users WHERE id=?", (former["id"],))
-    print("Protected-admin transfer completed for 33ey; former 15j2 account removed when distinct.")
+    """Administrative authority comes only from the database role, never a username."""
+    return bool(user and user["role"] == "owner")
 
 def current_user():
     # Cache the authenticated user for this request. Decorators and page()
@@ -1124,7 +1093,7 @@ def sessions_page():
             flash("أدخل Server Nickname وDiscord Username.")
             return redirect(url_for("sessions_page"))
         target_label = target_nickname
-        code = secrets.token_urlsafe(6).replace("-", "").replace("_", "")[:8].upper()
+        code = secrets.token_hex(16).upper()
         code_hash = hashlib.sha256(code.encode()).hexdigest()
         created = datetime.now(timezone.utc)
         expires_at = datetime.fromtimestamp(created.timestamp() + 2 * 60 * 60, timezone.utc).isoformat(timespec="seconds")
@@ -1150,7 +1119,7 @@ def sessions_page():
         ).start()
         build_started, build_message = True, "بدأ تجهيز البرنامج في الخلفية."
         share_url = url_for("public_session_page", code=code, _external=True)
-        return page("""<div class="card"><div class="eyebrow">3EN INSPECT · SESSION CREATED</div><h2>تم إنشاء الجلسة</h2><p><b>الشخص:</b> {{ target_label }}</p><p><b>أنشأ الجلسة:</b> {{ creator_name }}{% if creator_username %}<br><small class="muted">@{{ creator_username }}</small>{% endif %}</p><p>رابط تنزيل ملف الفحص</p><div class="notice" dir="ltr" style="text-align:left;overflow-wrap:anywhere"><a href="{{ share_url }}">{{ share_url }}</a></div><button class="btn" type="button" onclick="navigator.clipboard.writeText('{{ share_url }}')">نسخ رابط التنزيل</button><p class="muted">أرسل الرابط لصاحب الجهاز. عند فتحه، ينتظر جاهزية الملف ثم يبدأ تنزيل الحزمة تلقائيًا دون ضغط زر.</p><p id="build-state">{{ build_message }}</p><a class="btn" href="{{ url_for('sessions_page') }}">العودة إلى الجلسات</a></div><script>
+        return page("""<div class="card"><div class="eyebrow">3EN INSPECT · SESSION CREATED</div><h2>تم إنشاء الجلسة</h2><p><b>الشخص:</b> {{ target_label }}</p><p><b>أنشأ الجلسة:</b> {{ creator_name }}{% if creator_username %}<br><small class="muted">@{{ creator_username }}</small>{% endif %}</p><p>رابط تنزيل ملف الفحص</p><div class="notice" dir="ltr" style="text-align:left;overflow-wrap:anywhere"><a href="{{ share_url }}">{{ share_url }}</a></div><button class="btn" type="button" onclick="navigator.clipboard.writeText('{{ share_url }}')">نسخ رابط التنزيل</button><p class="muted">أرسل الرابط لصاحب الجهاز. سيظهر زر التنزيل بعد اكتمال البناء، ولن يبدأ أي تنزيل تلقائيًا.</p><p id="build-state">{{ build_message }}</p><a class="btn" href="{{ url_for('sessions_page') }}">العودة إلى الجلسات</a></div><script>
 const state=document.getElementById('build-state');
 async function checkBuild(){try{const r=await fetch('{{ url_for("session_build_status",code=code) }}',{cache:'no-store'});const d=await r.json();state.textContent=d.message||({'ready':'اكتمل تجهيز البرنامج.','building':'يتم تجهيز البرنامج…','failed':'فشل البناء.','needs_setup':'إعدادات البناء غير مكتملة.'}[d.state]||'جارٍ التجهيز…');if(['failed','needs_setup','missing','api_error'].includes(d.state))return;}catch(e){state.textContent='تعذر التحقق من البناء؛ أعد المحاولة.';return;}setTimeout(checkBuild,10000)}checkBuild();
 </script>""", code=code, target_label=target_label, creator_name=(user["discord_server_name"] or user["discord_username"] or user["username"]), creator_username=user["discord_username"], share_url=share_url, build_message=("بدأنا تجهيز البرنامج المخصص." if build_started else build_message))
@@ -1175,7 +1144,7 @@ def session_hero_asset():
 def public_session_page(code):
     code = code.upper()
     with db() as con:
-        row = con.execute("SELECT display_code,target_label,expires_at,status FROM inspection_sessions WHERE display_code=?", (code,)).fetchone()
+        row = con.execute("SELECT display_code,expires_at,status FROM inspection_sessions WHERE display_code=?", (code,)).fetchone()
     if not row: abort(404)
     if row["status"] != "open" or datetime.fromisoformat(row["expires_at"].replace("Z","+00:00")) < datetime.now(timezone.utc):
         return """<!doctype html><html lang="en"><meta charset="utf-8"><title>3EN INSPECT</title><body style="margin:0;background:#08070d;color:#ff3154;font:900 22px Segoe UI;display:grid;place-items:center;height:100vh">SESSION UNAVAILABLE</body></html>""", 410
@@ -1199,10 +1168,11 @@ main{width:min(680px,100%);min-height:330px;display:flex;flex-direction:column;a
 </style></head><body><main>
 <div class="brand"><b>3EN</b> INSPECT</div>
 <div class="label">PRIVATE INSPECTION SESSION FOR</div>
-<div class="name">{{ row['target_label'] }}</div>
+<div class="name">AUTHORIZED INSPECTION SESSION</div>
 <div id="buildStatus" class="status">BUILDING YOUR INSPECTION FILE...</div>
 <div id="buildHint" class="hint">Please keep this page open. Your download will start automatically when ready.</div>
 <div id="buildTrack" class="track"><div class="fill"></div></div>
+<a id="downloadLink" class="download" style="display:none" href="#" rel="nofollow">DOWNLOAD INSPECTION APP</a>
 </main>
 <script>
 let downloadStarted=false, stopped=false;
@@ -1217,14 +1187,14 @@ async function checkBuild(){
   if(d.state==='ready'){
    downloadStarted=true;statusEl.textContent='BUILD COMPLETE — STARTING DOWNLOAD';statusEl.className='status ready';
    hintEl.textContent='Your inspection file is ready.';trackEl.style.display='none';
-   window.location.assign('{{ url_for("download_session_build",code=code) }}');return;
+   const downloadLink=document.getElementById('downloadLink');downloadLink.href='{{ url_for("download_session_build",code=code) }}';downloadLink.style.display='inline-flex';return;
   }
   if(['failed','needs_setup','missing','api_error','dispatch_failed'].includes(d.state)){
    stopped=true;statusEl.textContent='BUILD COULD NOT BE COMPLETED';statusEl.className='status error';
    hintEl.textContent='Please contact the inspection team and try a newly generated session.';trackEl.style.display='none';return;
   }
   statusEl.textContent='BUILDING YOUR INSPECTION FILE...';
-  hintEl.textContent='Please keep this page open. Your download will start automatically when ready.';
+  hintEl.textContent='When the file is ready, review the details and choose Download.';
  }catch(e){
   statusEl.textContent='CONNECTING TO BUILD SERVICE...';
   hintEl.textContent='Waiting for a secure connection. This page will retry automatically.';
@@ -1379,7 +1349,7 @@ def start_inspection_session():
         abort(415)
     data = request.get_json(silent=True) or {}
     code = str(data.get("session_code", "")).strip().upper()
-    if len(code) < 6 or len(code) > 20:
+    if not re.fullmatch(r"[A-F0-9]{32}", code):
         abort(401, "رمز الجلسة غير صالح.")
     code_hash = hashlib.sha256(code.encode()).hexdigest()
     with db() as con:
@@ -1409,7 +1379,7 @@ def ingest_session_report():
     if not isinstance(data, dict):
         abort(400)
     code = str(data.get("session_code", "")).strip().upper()
-    if len(code) < 6 or len(code) > 20:
+    if not re.fullmatch(r"[A-F0-9]{32}", code):
         abort(401)
     code_hash = hashlib.sha256(code.encode()).hexdigest()
     with db() as con:
@@ -2206,8 +2176,7 @@ def users_page():
                     log_action(actor["username"],"updated permissions for "+target["username"])
                     flash("Permissions updated.")
         elif action=="role":
-            # 33ey can change ranks for all other accounts, including Inspect Managers.
-            # Other Inspect Managers can change only accounts below their rank.
+            # Only database owners may change account roles.
             if not is_root_admin(actor) and actor["role"] != "owner": abort(403)
             uid=request.form.get("user_id","")
             role=request.form.get("role","viewer")
@@ -2230,8 +2199,7 @@ def users_page():
                         log_action(actor["username"],"changed role for "+target["username"]+" to "+role)
                         flash("Role updated.")
         elif action=="delete":
-            # 33ey may delete every lower rank, including Inspect Managers.
-            # Other Inspect Managers may delete only accounts below their own rank.
+            # Only owners may delete staff accounts.
             if not is_root_admin(actor) and actor["role"] != "owner":
                 abort(403)
             uid = request.form.get("user_id", "").strip()
