@@ -2388,6 +2388,23 @@ def ensure_database_initialized():
         print("Dashboard database:", "PostgreSQL (DATABASE_URL)" if DATABASE_URL else str(DB_PATH))
         print("Persistent disk mounted:", Path("/var/data").is_mount() if os.environ.get("RENDER") else "Cloudflare/local")
 
+@app.after_request
+def apply_security_headers(response):
+    """Set browser hardening headers and prevent caching of session credentials and reports."""
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.path.startswith((
+        "/public/session/",
+        "/api/session-build/",
+        "/sessions/",
+        "/api/v1/",
+    )):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
 if __name__ == "__main__":
     if not OWNER_PASSWORD:
         print("WARNING: INSPECTOR_OWNER_PASSWORD is unset; configure it before first owner login.")
