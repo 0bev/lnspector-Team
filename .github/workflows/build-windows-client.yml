@@ -49,6 +49,11 @@ jobs:
           DASHBOARD_URL: ${{ inputs.dashboard_url }}
         run: |
           if ($env:SESSION_CODE -notmatch '^[A-Fa-f0-9]{32}
+          if ($env:DASHBOARD_URL -notmatch '^https://[^/]+') { throw "A valid HTTPS dashboard URL is required for a session build." }
+          @"
+          SESSION_CODE = "$($env:SESSION_CODE.ToUpper())"
+          DASHBOARD_URL = "$($env:DASHBOARD_URL.TrimEnd('/'))"
+          "@ | Set-Content -Encoding utf8 session_config.py
       - name: Generate 3EN application icon
         run: python make_icon.py
       - name: Build standard Windows app bundle
@@ -87,12 +92,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 ) { throw "Session code must be a 32-character hexadecimal token." }
-          $dashboardUri = $null
-          if (-not [System.Uri]::TryCreate($env:DASHBOARD_URL, [System.UriKind]::Absolute, [ref]$dashboardUri)) { throw "Dashboard URL must be an absolute HTTPS URL." }
-          if ($dashboardUri.Scheme -ne "https" -or $dashboardUri.UserInfo -or $dashboardUri.Query -or $dashboardUri.Fragment -or $dashboardUri.AbsolutePath -ne "/") { throw "Dashboard URL must use HTTPS and contain no credentials, query, fragment, or path." }
+          if ($env:DASHBOARD_URL -notmatch '^https://[^/]+') { throw "A valid HTTPS dashboard URL is required for a session build." }
           @"
           SESSION_CODE = "$($env:SESSION_CODE.ToUpper())"
-          DASHBOARD_URL = "$($dashboardUri.GetLeftPart([System.UriPartial]::Authority))"
+          DASHBOARD_URL = "$($env:DASHBOARD_URL.TrimEnd('/'))"
           "@ | Set-Content -Encoding utf8 session_config.py
       - name: Generate 3EN application icon
         run: python make_icon.py
