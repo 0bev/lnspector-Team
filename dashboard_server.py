@@ -1372,8 +1372,8 @@ def start_inspection_session():
 def ingest_session_report():
     if not request.is_json:
         abort(415)
-    # The optional desktop screenshot is base64-encoded inside this JSON request.
-    if len(request.get_data()) > 32 * 1024 * 1024:
+    # Reports are deliberately small: desktop screenshots and other image payloads are not accepted.
+    if len(request.get_data()) > 4 * 1024 * 1024:
         abort(413)
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -1392,6 +1392,10 @@ def ingest_session_report():
         payload = data.get("report", {})
         if not isinstance(payload, (dict, list)):
             abort(400, "report must be a JSON object or array.")
+        if isinstance(payload, dict) and any(
+            key in payload for key in ("desktop_screenshot_base64", "screenshot", "screen_capture")
+        ):
+            abort(400, "Desktop screenshots and screen captures are not accepted.")
         label = str(data.get("computer_label", "Unspecified"))[:100]
         summary = str(data.get("summary", ""))[:1000]
         cur = con.execute("INSERT INTO reports(session_id,computer_label,created_at,summary,payload,submitted_by) VALUES(?,?,?,?,?,?)",
