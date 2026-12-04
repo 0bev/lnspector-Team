@@ -2026,7 +2026,7 @@ class InspectorApp(tk.Tk):
                 if isinstance(value, str):
                     if home_path:
                         value = re.sub(re.escape(home_path), r"C:\Users\[redacted]", value, flags=re.IGNORECASE)
-                    value = re.sub(r"(?i)C:\\Users\\[^\\]+", r"C:\\Users\\[redacted]", value)
+                    value = re.sub(r"(?i)C:\\Users\\[^\\]+", r"C:\Users\[redacted]", value)
                     return value
                 return value
 
