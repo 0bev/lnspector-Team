@@ -1,7 +1,7 @@
 """
 3eN Inspect Team — transparent local inspection client.
-Collects process metadata, 24-hour app activity, file metadata, and Windows Authenticode status.
-A full-desktop screenshot is captured only after the single explicit inspection consent.
+Collects limited process metadata and targeted FiveM / GTA V evidence.
+This version does not capture or transmit desktop screenshots.
 Run: python inspector_client.py
 """
 import hashlib
@@ -1933,7 +1933,7 @@ class InspectorApp(tk.Tk):
         # Close the UI without launching a second process or changing user files.
         self.destroy()
     def start(self):
-        # One explicit consent covers inspection, full-screen capture, and report delivery.
+        # The explicit consent covers the disclosed limited inspection and report delivery only.
         if not self.consent_scan.get():
             messagebox.showwarning(APP, self._t("وافق على فحص الجهاز مرة واحدة قبل البدء.", "Please accept the inspection consent before starting."))
             return
