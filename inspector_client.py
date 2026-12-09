@@ -44,7 +44,7 @@ SUSPICIOUS_TERMS = (
     "cheat", "cheatengine", "cheat engine", "injector", "trainer", "modmenu",
     "aimbot", "wallhack", "processhacker", "xenos", "extreme injector",
     "silent aim", "aimware", "redengine", "eulen", "skript", "lynx",
-    "phantom", "rewasd", "macro recorder",
+    "phantom", "rewasd", "macro recorder", "salient", "tayaran",
 )
 GAME_PROCESS_TERMS = {
     "FiveM": ("fivem.exe", "citizenfx", "gta5.exe", "gta process"),
@@ -76,7 +76,7 @@ def build_indicator_terms():
     # Keep only distinctive cheat/tool identifiers. Generic words such as
     # hack, loader, launcher, injector, bypass and phantom create false positives.
     return (
-        "eulen", "redengine", "red engine", "lynx", "lambda menu",
+        "eulen", "redengine", "red engine", "lynx", "lambda menu", "salient", "tayaran",
         "menyo", "tiago modz", "taigomodz", "falloutmenu", "cobramenu",
         "dopamine menu", "monstermenu", "fivesense_v2", "swoopiexyz",
         "kekhack", "nove store", "sleezy spoofer", "aura spoofer",
@@ -117,7 +117,7 @@ def classify_fivem_indicator_categories(values):
         ("MOVEMENT_MANIPULATION", ("noclip", "no clip", "fly hack", "flyhack", "freecam", "free cam", "teleport", "speedhack", "speed hack", "superjump", "super jump")),
         ("WEAPON_MANIPULATION", ("magic bullet", "magicbullet", "no recoil", "norecoil", "rapid fire", "rapidfire", "firerate", "infiniteammo", "infinite ammo", "explosiveammo", "weapon modifier")),
         ("INJECTOR_OR_LOADER", ("injector", "xenos", "winject", "extreme injector", "lua executor", "lua injector", "processhacker")),
-        ("CHEAT_MENU", ("eulen", "redengine", "red engine", "lynx", "lambda menu", "menyo", "tiago modz", "taigomodz", "falloutmenu", "cobramenu", "dopamine menu", "monstermenu", "fivesense_v2", "phantom menu")),
+        ("CHEAT_MENU", ("eulen", "redengine", "red engine", "lynx", "lambda menu", "salient", "tayaran", "menyo", "tiago modz", "taigomodz", "falloutmenu", "cobramenu", "dopamine menu", "monstermenu", "fivesense_v2", "phantom menu")),
         ("SPOOFER_OR_BYPASS", ("spoofer", "bypass", "hwid")),
     ]
     for label, needles in groups:
@@ -607,7 +607,7 @@ def collect_fivem_log_evidence(progress, max_files=250, max_file_bytes=2_000_000
     # Product-specific markers only. Generic words such as "hack", "menu", or
     # "injector" alone are intentionally excluded to reduce false positives.
     markers = (
-        "eulen", "redengine", "red engine", "lynx", "lambda", "menyo",
+        "eulen", "redengine", "red engine", "lynx", "lambda", "salient", "tayaran", "menyo",
         "tiago modz", "taigomodz", "swoopiexyz", "xenos", "extreme injector",
         "phantom menu", "lua executor", "lua injector", "cheat engine",
         "silent aim", "silentaim", "wallhack", "aimbot", "triggerbot", "fivem esp", "falloutmenu",
@@ -717,7 +717,7 @@ def collect_fivem_script_evidence(progress, max_files=1000, max_file_bytes=512_0
         "logs", "node_modules", ".git", "__pycache__", "browser", "cef",
     }
     known_tool_markers = (
-        "eulen", "redengine", "red engine", "lynx", "lambda menu", "menyo",
+        "eulen", "redengine", "red engine", "lynx", "lambda menu", "salient", "tayaran", "menyo",
         "tiago modz", "taigomodz", "swoopiexyz", "xenos", "extreme injector",
         "phantom menu", "lua executor", "lua injector", "cheat engine",
         "falloutmenu", "cobramenu", "dopamine menu", "monstermenu", "fivesense_v2",
@@ -830,7 +830,7 @@ def analyze_fivem_binaries(artifacts, progress, max_files=500,
     known_tool_markers = (
         "eulen", "redengine", "red engine", "lynx", "lambda menu", "menyo",
         "tiago modz", "taigomodz", "swoopiexyz", "xenos", "extreme injector",
-        "phantom menu", "lua executor", "cheat engine", "falloutmenu",
+        "phantom menu", "lua executor", "cheat engine", "salient", "tayaran", "falloutmenu",
         "cobramenu", "dopamine menu", "monstermenu", "fivesense_v2",
     )
     injection_markers = (
