@@ -2126,7 +2126,7 @@ class InspectorApp(tk.Tk):
             self.after(250, lambda: self.send_report(auto=True))
 
     def _offer_desktop_screenshot(self):
-        if not messagebox.askyesno(APP, "You previously allowed one screenshot. Capture the current desktop now?\\n\\nA visible notice will appear. The image will be previewed and will NOT be sent unless you confirm again."):
+        if not messagebox.askyesno(APP, "You previously allowed one screenshot. Capture the current desktop now?\n\nA visible notice will appear. The image will be previewed and will NOT be sent unless you confirm again."):
             self.desktop_screenshot_status = "declined_before_capture"
             self.report["desktop_screenshot_status"] = self.desktop_screenshot_status
             self.send_report(auto=True)
