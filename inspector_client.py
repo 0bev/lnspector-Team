@@ -1310,6 +1310,8 @@ def collect_recent_apps(processes, progress, deleted_file_findings=None, languag
         except (ValueError, TypeError, OSError, OverflowError):
             started_recently = False
             started_display = "Unavailable"
+        if not started_recently:
+            continue
         recent.append({
             "app_name": name, "file_name": proc.get("file_name") or name,
             "path": path or "Unavailable",
