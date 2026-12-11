@@ -1672,8 +1672,8 @@ class InspectorApp(tk.Tk):
         """Branded 3EN consent screen; artwork is decorative and consent remains explicit."""
         self.lang = "en"
         self.configure(bg="#07070c")
-        self.geometry("920x620")
-        self.minsize(820, 560)
+        self.geometry("920x760")
+        self.minsize(820, 700)
         self._hero_photo = None
         canvas = tk.Canvas(self, bg="#07070c", highlightthickness=0, bd=0)
         canvas.pack(fill="both", expand=True)
@@ -1707,6 +1707,10 @@ class InspectorApp(tk.Tk):
             ("No file contents are uploaded; no files are changed, deleted or executed.", 10, white, "normal"),
             ("4. REPORT", 12, pink, "bold"),
             ("Starting the scan sends this limited report to the assigned inspector. Indicators are not proof of cheating.", 10, white, "normal"),
+            ("5. OPTIONAL DESKTOP SCREENSHOT", 12, pink, "bold"),
+            ("This version does not capture or send desktop screenshots.", 10, white, "normal"),
+            ("Any future screenshot option will require separate permission, a visible notice, a preview, and a separate send confirmation.", 10, white, "normal"),
+            ("Declining a screenshot will not cancel the inspection.", 10, white, "normal"),
         ]
         y = card_y1 + 30
         for text, size, color, weight in terms:
