@@ -564,7 +564,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
         pdf_report['desktop_screenshot_status'] = 'not_collected'
         if verdict == 'clean':
             for key in list(pdf_report):
-                if 'indicator' in key.casefold() or key in ('processes', 'file_artifacts', 'recent_apps_24h', 'recent_files'):
+                if 'indicator' in key.casefold() or key in ('processes', 'file_artifacts', 'recent_apps_30d', 'recent_files'):
                     pdf_report.pop(key, None)
             pdf_report['discord_export_scope'] = 'Clean review: detailed inspection evidence intentionally omitted from Discord.'
         pdf_report = localize_timestamp_fields(pdf_report, report.get('interface_language', 'ar'))
@@ -1641,7 +1641,7 @@ def report_detail(report_id):
             item["created_display"] = format_saudi_time(item.get("created_at")) if item.get("created_at") else "غير متاح"
             item["deleted_at_display"] = format_saudi_time(item.get("deleted_at")) if item.get("deleted_at") else "غير متاح"
     artifact_findings = [item for item in artifacts if isinstance(item, dict) and item.get("indicator_matches")]
-    recent_apps = report_data.get("recent_apps_24h", []) if isinstance(report_data.get("recent_apps_24h", []), list) else []
+    recent_apps = report_data.get("recent_apps_30d", []) if isinstance(report_data.get("recent_apps_30d", []), list) else []
     recent_apps.sort(key=lambda item: str(item.get("last_seen_at") or "") if isinstance(item, dict) else "", reverse=True)
     for item in recent_apps:
         if isinstance(item, dict):
@@ -1788,7 +1788,7 @@ def report_detail(report_id):
         <div class="report-metric">العمليات المفحوصة<strong>{{ process_count }}</strong></div>
         <div class="report-metric">مؤشرات المطابقة<strong>{{ match_count }}</strong></div>
         <div class="report-metric">عناصر الملفات المفحوصة<strong>{{ file_artifact_count }}</strong></div>
-        <div class="report-metric">تطبيقات آخر 24 ساعة<strong>{{ recent_apps|length }}</strong></div>
+        <div class="report-metric">تطبيقات آخر 30 يومًا<strong>{{ recent_apps|length }}</strong></div>
         <div class="report-metric">ملفات Recent<strong>{{ recent_files|length }}</strong></div>
         <div class="report-metric">برامج موثقة رقمياً<strong>{{ report_data.get('signature_verified_count', 0) }}</strong></div>
         <div class="report-metric">برامج غير موثقة<strong>{{ report_data.get('signature_unverified_count', 0) }}</strong></div>
@@ -1811,19 +1811,15 @@ def report_detail(report_id):
         <span class="finding-counter" id="finding-counter">—</span>
       </div>
       <div class="card" id="recent-apps">
-        <h2>البرامج التي لها سجل خلال آخر 24 ساعة</h2>
-        <p class="muted">يشمل العمليات المفتوحة الآن وسجلات Windows Prefetch لآخر 24 ساعة. سجل Prefetch قد يبقى بعد حذف البرنامج، ويظهر كقرينة تشغيل تقريبية. إذا وُجد اسم مطابق في سلة المحذوفات نعرض وقت الحذف، لكن تطابق الاسم لا يؤكد المسار. قد لا تتوفر السجلات إذا كان Prefetch معطلاً أو تم تنظيفه.</p>
+        <h2>سجل تشغيل التطبيقات — آخر 30 يومًا</h2>
+        <p class="muted">يعرض أسماء التطبيقات، ومسارات ملفاتها إذا أمكن تحديدها، ووقت آخر تشغيل التقريبي من سجل Windows Prefetch. قد لا يتوفر المسار لبعض التطبيقات، وقد تكون السجلات ناقصة إذا كان Prefetch معطلاً أو تم تنظيفه. هذا سجل تشغيل وليس سجل استهلاك الشبكة.</p>
         {% for item in visible_recent_apps %}
-          <article class="process-embed {% if item.get('indicator_matches') %}flagged{% endif %}" data-report-entry data-severity="{{ 'warning' if item.get('indicator_matches') else 'info' }}">
-            <div class="process-embed-head"><span>{% if item.get('indicator_matches') %}⚠️{% else %}🕒{% endif %}</span><span class="process-embed-title">{{ item.get('app_name') or item.get('file_name') or 'تطبيق غير معروف' }}</span><span class="process-embed-meta">{{ 'يعمل الآن' if item.get('currently_running') else 'سجل تشغيل تقريبي' }}</span><span class="process-embed-meta">{{ item.get('evidence_source') or 'مصدر غير محدد' }}</span>{% if item.get('indicator_matches') %}<span class="tag" style="background:#48221e;color:#ffc078">{{ item.get('indicator_category') or 'مؤشرات هاك/غش' }} — يحتاج مراجعة</span>{% endif %}</div>
-            <div class="field"><b>المسار / سجل التشغيل</b><span dir="ltr">{{ item.get('path') or 'غير متاح' }}</span></div>
-            <div class="field"><b>وقت آخر ظهور / تشغيل</b><span dir="ltr">{{ item.get('last_seen_display') or item.get('last_seen_at') or 'غير متاح' }}</span></div>
-            {% if item.get('process_started_display') %}<div class="field"><b>وقت بدء العملية الحالية</b><span dir="ltr">{{ item.get('process_started_display') }}</span></div>{% endif %}
-            {% if item.get('deleted_file_name_match') %}<div class="field"><b>سجل حذف محتمل — تطابق اسم فقط</b><span>{{ item.get('file_name') }} · {{ item.get('deleted_at_display') or 'غير متاح' }} · المسار الأصلي غير مؤكد</span></div>{% endif %}
-            <div class="field"><b>حالة التوثيق</b><span>{{ item.get('signature_label') or 'لم يتم التحقق' }}</span></div>
-            {% if item.get('indicator_matches') %}<div class="field"><b>المؤشرات</b><span>{% for indicator in (item.get('indicator_matches_display') or item.get('indicator_matches', [])) %}<span class="tag">{{ indicator }}</span>{% endfor %}</span></div>{% endif %}
+          <article class="process-embed" data-report-entry data-severity="info">
+            <div class="process-embed-head"><span>🕒</span><span class="process-embed-title">{{ item.get('app_name') or item.get('file_name') or 'تطبيق غير معروف' }}</span></div>
+            <div class="field"><b>مسار التطبيق</b><span dir="ltr">{{ item.get('path') or 'غير متاح' }}</span></div>
+            <div class="field"><b>وقت آخر تشغيل</b><span dir="ltr">{{ item.get('last_seen_display') or item.get('last_seen_at') or 'غير متاح' }}</span></div>
           </article>
-        {% else %}<div class="empty-state">لا توجد أدلة متاحة على تشغيل تطبيقات خلال آخر 24 ساعة.</div>{% endfor %}
+        {% else %}<div class="empty-state">لا توجد سجلات تشغيل متاحة خلال آخر 30 يومًا.</div>{% endfor %}
       </div>
       <div class="card" id="recent-files">
         <h2>Recent — الملفات الحديثة وآثار الملفات المحذوفة</h2>
@@ -1996,7 +1992,7 @@ def report_pdf(report_id):
     T = lambda ar, en: ar if language == "ar" else en
     processes = data.get("processes", []) if isinstance(data.get("processes", []), list) else []
     artifacts = data.get("file_artifacts", []) if isinstance(data.get("file_artifacts", []), list) else []
-    recent_apps = data.get("recent_apps_24h", []) if isinstance(data.get("recent_apps_24h", []), list) else []
+    recent_apps = data.get("recent_apps_30d", []) if isinstance(data.get("recent_apps_30d", []), list) else []
     recent_files = data.get("recent_files", []) if isinstance(data.get("recent_files", []), list) else []
     defender_history = data.get("defender_history", []) if isinstance(data.get("defender_history", []), list) else []
     usb_device_history = data.get("usb_device_history", []) if isinstance(data.get("usb_device_history", []), list) else []
@@ -2083,7 +2079,7 @@ def report_pdf(report_id):
         p(T("أرسل بواسطة: ","Submitted by: ")+str(source_label)),
         p(T("الملخص: ","Summary: ")+str(r["summary"] or T("لا يوجد ملخص","No summary"))),
         p(T("نظرة عامة","Overview"),"Head3EN"),
-        table([[c(T("العمليات","Processes")),c(T("مؤشرات الأسماء","Name indicators")),c(T("الملفات","Files")),c(T("برامج آخر 24 ساعة","Apps in last 24h")),c(T("الملفات الحديثة","Recent files"))],[c(data.get("process_count",len(processes))),c(len(process_findings)+len(file_findings)),c(data.get("file_artifact_count",len(artifacts))),c(len(recent_apps)),c(len(recent_files))]],[34.8*mm]*5),
+        table([[c(T("العمليات","Processes")),c(T("مؤشرات الأسماء","Name indicators")),c(T("الملفات","Files")),c(T("برامج آخر 30 يومًا","Apps in last 30d")),c(T("الملفات الحديثة","Recent files"))],[c(data.get("process_count",len(processes))),c(len(process_findings)+len(file_findings)),c(data.get("file_artifact_count",len(artifacts))),c(len(recent_apps)),c(len(recent_files))]],[34.8*mm]*5),
         p(T("سجل Defender: ","Defender events: ")+str(len(defender_history))+T(" · سجل USB التاريخي: "," · USB history entries: ")+str(len(usb_device_history))),
         p(T("ملخص التوقيعات الرقمية","Digital signature summary"),"Head3EN"),
         p(T("التوقيعات الموثقة: ","Verified signatures: ")+str(verified)+T(" · ملفات EXE/DLL غير الموثقة: "," · Unverified EXE/DLL: ")+str(unverified)+T(". التوقيع الصحيح لا يثبت أن البرنامج آمن أو خالٍ من الغش.",". A valid signature does not prove the program is safe or cheat-free."))
@@ -2108,20 +2104,15 @@ def report_pdf(report_id):
         story.append(p(T("لا توجد سجلات USB متاحة.","No USB registry history entries were available.")))
 
     if recent_apps:
-        story.append(p(T("البرامج التي لها سجل خلال آخر 24 ساعة","Applications with activity evidence in the last 24 hours"),"Head3EN"))
-        rows=[[c(T("البرنامج","Application")),c(T("آخر وقت — السعودية","Last seen — Saudi Arabia")),c(T("الحالة","Status")),c(T("مصدر الدليل","Evidence source")),c(T("وقت الحذف","Deletion time"))]]
+        story.append(p(T("سجل تشغيل التطبيقات — آخر 30 يومًا","Application execution history — last 30 days"),"Head3EN"))
+        rows=[[c(T("التطبيق","Application")),c(T("مسار التطبيق","Application path")),c(T("وقت آخر تشغيل — السعودية","Last run — Saudi Arabia"))]]
         for item in recent_apps:
             if not isinstance(item,dict): continue
             seen_time=format_saudi_time(item.get("last_seen_at"),language) if item.get("last_seen_at") else item.get("last_seen_display")
-            if item.get("currently_running") and item.get("process_started_at"):
-                seen_time = str(seen_time or "") + T(" · بدأ: ", " · Started: ") + format_saudi_time(item.get("process_started_at"), language)
-            state=T("يعمل الآن","Currently running") if item.get("currently_running") else T("سجل Prefetch تقريبي","Approximate Prefetch record")
-            if item.get("deleted_file_name_match"): state+=T(" · اسم مطابق لسجل محذوف (المسار غير مؤكد)"," · deleted filename match (path not confirmed)")
-            deleted_time=format_saudi_time(item.get("deleted_at"),language) if item.get("deleted_at") else "—"
-            rows.append([c(item.get("app_name") or item.get("file_name"),100),c(seen_time,100),c(state,130),c(item.get("evidence_source"),120),c(deleted_time,100)])
-        story.append(table(rows,[29*mm,40*mm,42*mm,40*mm,20*mm]))
+            rows.append([c(item.get("app_name") or item.get("file_name"),100),c(item.get("path") or "غير متاح",100),c(seen_time,100)])
+        story.append(table(rows,[42*mm,83*mm,46*mm]))
     else:
-        story.append(p(T("لم تتوفر عمليات جارية أو سجلات Prefetch ضمن آخر 24 ساعة.","No current processes or Prefetch execution records were available.")))
+        story.append(p(T("لا توجد سجلات تشغيل متاحة خلال آخر 30 يومًا.","No application execution records were available in the last 30 days.")))
 
     if recent_files:
         story.append(p(T("Recent — اختصارات الملفات الحديثة وآثار الحذف","Recent — recent file shortcuts and deleted-file traces"),"Head3EN"))
@@ -2158,7 +2149,7 @@ def report_pdf(report_id):
             rows.append([c(item.get("artifact_type") or T("ملف","file"),40),c(item.get("file_name") or item.get("name"),90),c(item.get("path") or item.get("file_path"),180),c(modified,100),c(indicators+" · "+str(item.get("signature_label") or ""),140)])
         story.append(table(rows,[18*mm,30*mm,50*mm,39*mm,39*mm]))
 
-    story.extend([Spacer(1,5*mm),p(T("المنهجية والقيود","Method and limitations"),"Head3EN"),p(T("سجل البرامج يجمع العمليات الجارية وبيانات Windows Prefetch لآخر 24 ساعة؛ وقت Prefetch تقريبي وقد لا يتوفر. إذا بقي سجل Prefetch بعد حذف ملف EXE فقد يظهر البرنامج المحذوف بوقت تشغيل تقريبي. تطابق الاسم في سلة المحذوفات لا يؤكد تطابق المسار، ولا يمكن استعادة الملفات المحذوفة نهائيًا من هذه البيانات. قد يؤثر تعطيل Prefetch أو تنظيفه أو الصلاحيات وحدود الفحص على النتائج. المؤشرات تستلزم مراجعة بشرية ولا تثبت الغش.","App history includes currently running processes and Windows Prefetch metadata from the last 24 hours; Prefetch timestamps are approximate and may be unavailable. If a Prefetch record remains after an EXE is deleted, the app may appear with an approximate execution time. A filename match in the Recycle Bin does not confirm the original path. Permanently deleted files cannot be recovered from this metadata. Disabled or cleared Prefetch, permissions, and scan limits can affect coverage. Indicators require human review and do not prove cheating.")),p(T("لا تُشغّل الملفات أو تُعدّل أو تُرفع محتوياتها.","Files are not executed, modified, or uploaded as content.")),PageBreak(),p(T("بيانات التقرير الخام (ملحق JSON)","Raw report data (JSON appendix)"),"Head3EN"),Preformatted(payload[:100000],styles["Raw3EN"],maxLineLength=100)])
+    story.extend([Spacer(1,5*mm),p(T("المنهجية والقيود","Method and limitations"),"Head3EN"),p(T("سجل البرامج يجمع العمليات الجارية وبيانات Windows Prefetch لآخر 30 يومًا؛ وقت Prefetch تقريبي وقد لا يتوفر. إذا بقي سجل Prefetch بعد حذف ملف EXE فقد يظهر البرنامج المحذوف بوقت تشغيل تقريبي. تطابق الاسم في سلة المحذوفات لا يؤكد تطابق المسار، ولا يمكن استعادة الملفات المحذوفة نهائيًا من هذه البيانات. قد يؤثر تعطيل Prefetch أو تنظيفه أو الصلاحيات وحدود الفحص على النتائج. المؤشرات تستلزم مراجعة بشرية ولا تثبت الغش.","App history includes applications observed running within the last 30 days and Windows Prefetch records from that period. Prefetch timestamps are approximate; executable paths may be unavailable when Windows App Paths cannot resolve them. This is not Windows Network Data Usage and does not show network traffic or destinations. Disabled or cleared Prefetch, permissions, and scan limits can affect coverage. Indicators require human review and do not prove cheating.")),p(T("لا تُشغّل الملفات أو تُعدّل أو تُرفع محتوياتها.","Files are not executed, modified, or uploaded as content.")),PageBreak(),p(T("بيانات التقرير الخام (ملحق JSON)","Raw report data (JSON appendix)"),"Head3EN"),Preformatted(payload[:100000],styles["Raw3EN"],maxLineLength=100)])
     def draw_report_footer(canvas_obj, doc_obj):
         canvas_obj.saveState()
         canvas_obj.setFont(font_name, 8)

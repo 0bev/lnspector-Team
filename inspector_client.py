@@ -162,7 +162,7 @@ def add_localized_indicator_fields(report, language="ar"):
         "سجل $I في سلة المحذوفات يثبت وجود إدخال حذف؛ وجود ملف $R يعني أن محتوى الملف ما زال في السلة، وليس أنه خبيث.": "A Recycle Bin $I record confirms a deletion entry; a matching $R item means the content remains in the bin, not that it is malicious.",
         "مطابقة اسمية/مسارية فقط؛ يلزم التحقق من الملف والسياق قبل أي استنتاج.": "Name/path match only; verify the file and context before drawing conclusions."
     }
-    for collection_name in ("processes", "file_artifacts", "recent_apps_24h", "recent_files"):
+    for collection_name in ("processes", "file_artifacts", "recent_apps_30d", "recent_files"):
         for row in report.get(collection_name, []) or []:
             row["indicator_matches_display"] = localized_indicator_labels(
                 row.get("indicator_matches", []), language
@@ -555,6 +555,13 @@ def collect_fivem_artifacts(progress, max_files=8000, max_scan_seconds=35):
     for index, (path, st) in enumerate(candidates, 1):
         name = os.path.basename(path)
         matches = find_indicator_matches(name, path)
+        normalized_fivem_path = path.replace("/", "\\").casefold()
+        salient_path_match = bool(re.search(
+            r"\\citizen\\platform-\d+\\data\\control\\securityhealthservice\.exe$",
+            normalized_fivem_path
+        ))
+        if salient_path_match:
+            matches = list(dict.fromkeys(matches + ["Salient SecurityHealthService path signature"]))
         too_large = st.st_size > 250 * 1024 * 1024
         created = utc_timestamp(st.st_ctime)
         modified = utc_timestamp(st.st_mtime)
@@ -580,7 +587,7 @@ def collect_fivem_artifacts(progress, max_files=8000, max_scan_seconds=35):
             "indicator_matches": matches,
             "fivem_indicator_categories": classify_fivem_indicator_categories(matches),
             "context_flags": ["FiveM/GTA V location"],
-            "indicator_category": "مؤشرات هاك/غش" if matches else "لا توجد مطابقة اسمية",
+            "indicator_category": ("Salient — مسار ملف معروف" if salient_path_match else ("مؤشرات هاك/غش" if matches else "لا توجد مطابقة اسمية")),
             "assessment": "review" if matches else "metadata_only",
             "signature_status": "pending" if ext in {".exe", ".dll"} else "not_checked",
             "signature_label": "جارٍ التحقق" if ext in {".exe", ".dll"} else "لا ينطبق أو لم يتم التحقق"
@@ -1248,16 +1255,44 @@ def collect_deleted_file_evidence(progress, max_entries=2000, max_scan_seconds=1
     return findings
 
 
+def resolve_prefetch_app_path(executable, processes=None, language="ar"):
+    """Resolve an app path from a live process or the Windows App Paths registry."""
+    wanted = str(executable or "").casefold()
+    for proc in processes or []:
+        candidate = str(proc.get("executable_path") or "")
+        if candidate and Path(candidate).name.casefold() == wanted:
+            return candidate[:1500]
+    if platform.system().lower() == "windows":
+        try:
+            import winreg
+            locations = (
+                (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\App Paths"),
+                (winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\App Paths"),
+                (winreg.HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths"),
+            )
+            for hive, root in locations:
+                try:
+                    with winreg.OpenKey(hive, root + "\\" + Path(str(executable)).name) as key:
+                        value = str(winreg.QueryValueEx(key, "")[0] or "").strip().strip('"')
+                        if value and os.path.isfile(os.path.expandvars(value)):
+                            return os.path.expandvars(value)[:1500]
+                except OSError:
+                    continue
+        except ImportError:
+            pass
+    return "غير متاح" if language == "ar" else "Unavailable"
+
+
 def collect_recent_apps(processes, progress, deleted_file_findings=None, language="ar"):
-    """Collect live processes and last-24h Prefetch execution records, including records for deleted apps."""
+    """Collect app names, resolvable paths and approximate last-run times from the last 30 days."""
     import time
 
-    cutoff = time.time() - 24 * 60 * 60
+    cutoff = time.time() - 30 * 24 * 60 * 60
     observed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     recent = []
     seen_processes = set()
 
-    # A currently visible process is active now even if it started more than 24h ago.
+    # Only currently running apps started within the disclosed 30-day window are listed.
     for proc in processes or []:
         name = proc.get("process_name") or proc.get("file_name") or "Unknown"
         path = proc.get("executable_path") or ""
@@ -1275,15 +1310,17 @@ def collect_recent_apps(processes, progress, deleted_file_findings=None, languag
         except (ValueError, TypeError, OSError, OverflowError):
             started_recently = False
             started_display = "Unavailable"
+        if not started_recently:
+            continue
         recent.append({
             "app_name": name, "file_name": proc.get("file_name") or name,
             "path": path or "Unavailable",
-            "last_seen_at": observed_at, "last_seen_display": format_saudi_time(observed_at, language),
+            "last_seen_at": started_at or observed_at, "last_seen_display": format_saudi_time(started_at or observed_at, language),
             "process_started_at": started_at, "process_started_display": started_display,
             "evidence_source": "عملية جارية — تمت ملاحظتها أثناء الفحص" if language == "ar" else "Currently running process — observed during inspection",
             "time_accuracy": "live_process_observation", "currently_running": True,
-            "started_within_24h": started_recently,
-            "activity_window": ("يعمل الآن" if started_recently else "يعمل الآن؛ بدأ قبل أكثر من 24 ساعة") if language == "ar" else ("Currently running" if started_recently else "Currently running; started over 24 hours ago"),
+            "started_within_30d": started_recently,
+            "activity_window": ("آخر تشغيل خلال 30 يومًا" if started_recently else "تشغيل حالي؛ بدأ قبل أكثر من 30 يومًا") if language == "ar" else ("Last started within 30 days" if started_recently else "Currently running; started over 30 days ago"),
             "indicator_matches": proc.get("indicator_matches", []),
             "indicator_category": proc.get("indicator_category", "No name match"),
             "signature_status": proc.get("signature_status", "not_checked"),
@@ -1331,14 +1368,14 @@ def collect_recent_apps(processes, progress, deleted_file_findings=None, languag
                     deleted_at = deleted_row.get("deleted_at") if deleted_row else None
                     recent.append({
                         "app_name": app_name, "file_name": entry.name,
-                        "path": "بيانات Windows Prefetch (مسار النظام مخفي)" if language == "ar" else "Windows Prefetch metadata (system path hidden)",
+                        "path": resolve_prefetch_app_path(prefetch_executable, processes, language),
                         "last_seen_at": prefetch_time,
                         "last_seen_display": format_saudi_time(prefetch_time, language),
                         "evidence_source": "سجل Windows Prefetch (.pf) — قرينة تشغيل تقريبية" if language == "ar" else "Windows Prefetch (.pf) — approximate execution record",
                         "time_accuracy": "approximate_prefetch_timestamp",
                         "prefetch_key": entry.name.casefold(), "currently_running": False,
-                        "started_within_24h": True,
-                        "activity_window": "آخر 24 ساعة — وقت Prefetch تقريبي" if language == "ar" else "Last 24 hours — approximate Prefetch timestamp",
+                        "started_within_30d": True,
+                        "activity_window": "آخر 30 يومًا — وقت تشغيل تقريبي من Prefetch" if language == "ar" else "Last 30 days — approximate Prefetch execution time",
                         "deleted_file_name_match": bool(deleted_row),
                         "deleted_at": deleted_at,
                         "deleted_at_display": format_saudi_time(deleted_at, language) if deleted_at else None,
@@ -1354,7 +1391,7 @@ def collect_recent_apps(processes, progress, deleted_file_findings=None, languag
         pass
 
     recent.sort(key=lambda row: row.get("last_seen_at") or "", reverse=True)
-    progress(90, f"Collected current processes and last-24h execution records: {len(recent)}")
+    progress(90, f"Collected app names, paths and approximate last-run times within 30 days: {len(recent)}")
     return recent
 
 
@@ -1701,11 +1738,12 @@ class InspectorApp(tk.Tk):
             ("1. AUTHORIZATION", 12, pink, "bold"),
             ("Only run this scan on your own device or with the device owner's permission.", 10, white, "normal"),
             ("2. WHAT IS CHECKED", 12, pink, "bold"),
-            ("Running process names and targeted FiveM / GTA V installation files only.", 10, white, "normal"),
-            ("Selected game logs/resources are checked locally; only matched names and line numbers are sent.", 10, white, "normal"),
+            ("Running process names, targeted FiveM / GTA V files, and Windows app execution history for up to 30 days (app name, available file path, approximate last-run time).", 10, white, "normal"),
+            ("Selected game logs/resources are checked locally; only matched names, paths, and line numbers are sent. App history is limited to names, available paths, and approximate last-run times.", 10, white, "normal"),
             ("3. WHAT IS NEVER COLLECTED", 12, pink, "bold"),
             ("No personal folders, browser data, chats, photos, passwords or personal documents are collected.", 10, white, "normal"),
-            ("No Recycle Bin, USB, Defender, Recent, Prefetch or general software history.", 10, white, "normal"),
+            ("No Recycle Bin, USB, Defender, browser history, or personal documents. Only Windows Prefetch app-execution records for up to 30 days are reviewed.", 10, white, "normal"),
+            ("Prefetch times are approximate; some application paths may be unavailable. No network destinations or traffic details are collected.", 10, white, "normal"),
             ("No file contents are uploaded; no files are changed, deleted or executed.", 10, white, "normal"),
             ("4. REPORT", 12, pink, "bold"),
             ("Starting the scan sends this limited report to the assigned inspector. Indicators are not proof of cheating.", 10, white, "normal"),
@@ -1993,6 +2031,7 @@ class InspectorApp(tk.Tk):
         """Collect only narrow game-related evidence; never inspect general personal activity."""
         try:
             all_processes = collect_processes(self.update_progress)
+            recent_apps = collect_recent_apps(all_processes, self.update_progress, [], self.lang)
             processes = [
                 row for row in all_processes
                 if row.get("indicator_matches") or row.get("game_context")
@@ -2023,14 +2062,14 @@ class InspectorApp(tk.Tk):
             file_matches = [item for item in files if item.get("indicator_matches")]
             fivem_matches = [item for item in fivem_files if item.get("indicator_matches")]
 
-            # Data minimization: never transmit PIDs, full executable paths, timestamps,
-            # file hashes, file sizes, or unrelated process metadata.
+            # Process records stay minimal. Full paths/timestamps are sent only for the
+            # explicitly disclosed 30-day app history and targeted FiveM file findings.
             process_fields = (
                 "process_name", "file_name", "indicator_matches", "indicator_category",
                 "game_context", "assessment", "signature_status", "signature_label",
             )
             file_fields = (
-                "artifact_type", "scan_group", "source", "file_name", "indicator_matches",
+                "artifact_type", "scan_group", "source", "file_name", "path", "indicator_matches",
                 "indicator_category", "assessment", "evidence_confidence", "evidence_reason",
                 "fivem_indicator_categories", "matched_line_numbers", "matched_line_count",
                 "signature_status", "signature_label", "content_uploaded",
@@ -2042,6 +2081,14 @@ class InspectorApp(tk.Tk):
             safe_files = [
                 {key: row.get(key) for key in file_fields if key in row}
                 for row in files
+            ]
+            safe_recent_apps = [
+                {
+                    "app_name": str(row.get("app_name") or row.get("file_name") or "Unknown")[:180],
+                    "path": str(row.get("path") or "Unavailable")[:1500],
+                    "last_seen_at": row.get("last_seen_at"),
+                }
+                for row in recent_apps[:500]
             ]
 
             # Remove the Windows account name from any remaining path-like values.
@@ -2064,7 +2111,7 @@ class InspectorApp(tk.Tk):
                 "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "device_label": "Windows device",
                 "platform": platform.system() + " " + platform.release(),
-                "scan_scope": "Limited to running process names and targeted FiveM/GTA V installation locations. Selected game logs and resource files are analyzed locally; only matching file names, indicator names and line numbers are retained. A desktop screenshot is collected only after separate opt-in, preview, and send confirmation. No personal folders, browser data, chats, photos, passwords, general recent activity, Recycle Bin, USB history, Defender history, Prefetch or general software inventory is collected.",
+                "scan_scope": "Limited to running process metadata, targeted FiveM/GTA V files and selected game logs/resources, plus Windows Prefetch app-execution metadata for up to 30 days (application name, resolvable executable path, approximate last-run time). Prefetch timestamps are approximate and some paths may be unavailable. No network destinations, browser data, chats, photos, passwords, or personal documents are collected. A desktop screenshot is collected only after the disclosed consent, preview, and send confirmation.",
                 "process_count": len(processes),
                 "indicator_match_count": len(matches) + len(file_matches),
                 "unique_indicator_file_count": evidence_quality["unique_indicator_file_count"],
@@ -2093,15 +2140,15 @@ class InspectorApp(tk.Tk):
                 "usb_device_history": [],
                 "usb_device_history_status": {"status": "not_collected"},
                 "file_artifacts": safe_files,
-                "recent_apps_24h": [],
-                "recent_apps_24h_count": 0,
+                "recent_apps_30d": safe_recent_apps,
+                "recent_apps_30d_count": len(safe_recent_apps),
                 "recent_files": [],
                 "recent_files_count": 0,
                 "signature_verified_count": sum(1 for row in list(processes) + list(files) if row.get("signature_status") == "verified"),
                 "signature_unverified_count": sum(1 for row in list(processes) + list(files) if row.get("signature_status") == "unverified"),
                 "game_process_context": sorted({game for proc in processes for game in proc.get("game_context", [])}),
                 "desktop_screenshot_status": self.desktop_screenshot_status,
-                "note": "Privacy-limited inspection. Only running process names and targeted FiveM/GTA V files are checked. Selected game logs/resources are analyzed locally and their contents are never uploaded; only matching names and line numbers are retained. A desktop screenshot is included only after separate opt-in, preview, and send confirmation. Indicators require human review and are not proof of cheating.",
+                "note": "Privacy-limited inspection. Includes Windows Prefetch execution metadata for up to 30 days: application name, available executable path, and approximate last-run time. This is not a complete or guaranteed history. Targeted FiveM/GTA V indicators, including the Salient SecurityHealthService path signature, require human review and are not proof by filename alone. A desktop screenshot is included only after consent, preview, and send confirmation.",
                 "processes": safe_processes,
             }
             self.report = redact_private_paths(self.report)
@@ -2230,7 +2277,7 @@ class InspectorApp(tk.Tk):
         left = tk.Frame(body, bg="#110d16", padx=12, pady=12, highlightbackground="#54203a", highlightthickness=1)
         left.pack(side="left", fill="y", padx=(0, 9))
         tk.Label(left, text="REPORT SECTIONS", bg="#110d16", fg="#ff4b91", font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(0, 8))
-        sections = [("FiveM / GTA V", len([x for x in self.report.get("file_artifacts", []) if x.get("scan_group") in ("ملفات FiveM وGTA V", "سجلات FiveM وCitizenFX", "سكربتات وإعدادات FiveM")])), ("Suspicious files", self.report.get("file_indicator_match_count", 0)), ("Processes", self.report.get("process_count", 0)), ("Recent activity", len(self.report.get("recent_apps_24h", []))), ("Deleted traces", len([x for x in self.report.get("file_artifacts", []) if x.get("scan_group") == "آثار ملفات محذوفة"]))]
+        sections = [("FiveM / GTA V", len([x for x in self.report.get("file_artifacts", []) if x.get("scan_group") in ("ملفات FiveM وGTA V", "سجلات FiveM وCitizenFX", "سكربتات وإعدادات FiveM")])), ("Suspicious files", self.report.get("file_indicator_match_count", 0)), ("Processes", self.report.get("process_count", 0)), ("Recent activity", len(self.report.get("recent_apps_30d", []))), ("Deleted traces", len([x for x in self.report.get("file_artifacts", []) if x.get("scan_group") == "آثار ملفات محذوفة"]))]
         for name, count in sections:
             tk.Label(left, text=f"▸  {name}  ({count})", bg="#110d16", fg="#e6dce6", font=("Segoe UI", 9), pady=6).pack(anchor="w")
         right = tk.Frame(body, bg="#110d16", padx=12, pady=10, highlightbackground="#54203a", highlightthickness=1)
@@ -2403,7 +2450,7 @@ class InspectorApp(tk.Tk):
 
             processes = report.get("processes", [])
             artifacts = report.get("file_artifacts", [])
-            recent_apps = report.get("recent_apps_24h", [])
+            recent_apps = report.get("recent_apps_30d", [])
             recent_files = report.get("recent_files", [])
             deleted = [x for x in artifacts if x.get("scan_group") == "آثار ملفات محذوفة"]
             game_evidence = [x for x in artifacts if x.get("scan_group") in {

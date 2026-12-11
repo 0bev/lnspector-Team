@@ -10,10 +10,11 @@
 - Never capture or transmit screenshots without the device owner's knowledge and explicit consent.
 
 ## FiveM / GTA V inspection scope
-- Limit checks to running process metadata and targeted FiveM / GTA V installation files, selected CitizenFX logs, and game resource/configuration files.
-- Check recognized cheat-menu identifiers and behavior-related indicators, including Salient and Tayaran, alongside other maintained indicators.
+- Limit game checks to running process metadata and targeted FiveM / GTA V installation files, selected CitizenFX logs, and game resource/configuration files.
+- With consent shown before I AGREE, include Windows Prefetch execution metadata for up to the last 30 days: application name, executable path when it can be resolved, and approximate last-run time. This is an application execution history, not the Windows Network Data Usage report; it does not collect network destinations or traffic amounts. Some paths/timestamps may be unavailable or approximate.
+- Check recognized cheat-menu identifiers and behavior-related indicators, including Salient and Tayaran, alongside other maintained indicators. Specifically flag the CitizenFX path pattern `citizen/platform-<build>/data/control/SecurityHealthService.exe` as a Salient-related path indicator for human review; do not treat the filename alone as conclusive proof.
 - Analyze selected text locally. Retain only the minimum matching evidence needed for review, such as the file name, matched indicator, and relevant line number.
-- Do not inspect unrelated personal folders, browser history, chats, photos, passwords, personal documents, USB history, Windows Defender history, Prefetch, or general personal activity history.
+- Do not inspect unrelated personal folders, browser history, chats, photos, passwords, personal documents, USB history, Windows Defender history, or general personal activity history. Prefetch access is limited to the disclosed 30-day application execution metadata described above.
 - Do not modify, delete, or execute inspected files. Do not upload full file contents.
 
 ## Reporting and evidence
