@@ -444,6 +444,13 @@ def collect_files(progress, max_files=5000, max_scan_seconds=25):
     for i, (path, st) in enumerate(candidates, 1):
         name = os.path.basename(path)
         matches = find_indicator_matches(name, path)
+        normalized_fivem_path = path.replace("/", "\\").casefold()
+        salient_path_match = bool(re.search(
+            r"\\citizen\\platform-\d+\\data\\control\\securityhealthservice\.exe$",
+            normalized_fivem_path
+        ))
+        if salient_path_match:
+            matches = list(dict.fromkeys(matches + ["Salient SecurityHealthService path signature"]))
         too_large = st.st_size > 250 * 1024 * 1024
         created = utc_timestamp(st.st_ctime)
         modified = utc_timestamp(st.st_mtime)
@@ -467,7 +474,7 @@ def collect_files(progress, max_files=5000, max_scan_seconds=25):
             "hash_skipped_large_file": too_large,
             "indicator_matches": list(dict.fromkeys(matches)),
             "context_flags": ["User/application location"],
-            "indicator_category": "مؤشرات هاك/غش" if matches else "لا توجد مطابقة اسمية",
+            "indicator_category": ("Salient — مسار ملف معروف" if salient_path_match else ("مؤشرات هاك/غش" if matches else "لا توجد مطابقة اسمية")),
             "assessment": "review" if matches else "metadata_only",
             "signature_status": "pending" if Path(name).suffix.casefold() in {".exe", ".dll"} else "not_checked",
             "signature_label": "جارٍ التحقق" if Path(name).suffix.casefold() in {".exe", ".dll"} else "لا ينطبق أو لم يتم التحقق"
@@ -1248,6 +1255,34 @@ def collect_deleted_file_evidence(progress, max_entries=2000, max_scan_seconds=1
     return findings
 
 
+def resolve_prefetch_app_path(executable, processes=None, language="ar"):
+    """Resolve an app path from a live process or the Windows App Paths registry."""
+    wanted = str(executable or "").casefold()
+    for proc in processes or []:
+        candidate = str(proc.get("executable_path") or "")
+        if candidate and Path(candidate).name.casefold() == wanted:
+            return candidate[:1500]
+    if platform.system().lower() == "windows":
+        try:
+            import winreg
+            locations = (
+                (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\App Paths"),
+                (winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\App Paths"),
+                (winreg.HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths"),
+            )
+            for hive, root in locations:
+                try:
+                    with winreg.OpenKey(hive, root + "\\" + Path(str(executable)).name) as key:
+                        value = str(winreg.QueryValueEx(key, "")[0] or "").strip().strip('"')
+                        if value and os.path.isfile(os.path.expandvars(value)):
+                            return os.path.expandvars(value)[:1500]
+                except OSError:
+                    continue
+        except ImportError:
+            pass
+    return "غير متاح" if language == "ar" else "Unavailable"
+
+
 def collect_recent_apps(processes, progress, deleted_file_findings=None, language="ar"):
     """Collect live processes and last-24h Prefetch execution records, including records for deleted apps."""
     import time
@@ -1993,6 +2028,7 @@ class InspectorApp(tk.Tk):
         """Collect only narrow game-related evidence; never inspect general personal activity."""
         try:
             all_processes = collect_processes(self.update_progress)
+            recent_apps = collect_recent_apps(all_processes, self.update_progress, [], self.lang)
             processes = [
                 row for row in all_processes
                 if row.get("indicator_matches") or row.get("game_context")
@@ -2043,6 +2079,14 @@ class InspectorApp(tk.Tk):
                 {key: row.get(key) for key in file_fields if key in row}
                 for row in files
             ]
+            safe_recent_apps = [
+                {
+                    "app_name": str(row.get("app_name") or row.get("file_name") or "Unknown")[:180],
+                    "path": str(row.get("path") or "Unavailable")[:1500],
+                    "last_seen_at": row.get("last_seen_at"),
+                }
+                for row in recent_apps[:500]
+            ]
 
             # Remove the Windows account name from any remaining path-like values.
             home_path = os.path.abspath(str(Path.home()))
@@ -2064,7 +2108,7 @@ class InspectorApp(tk.Tk):
                 "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "device_label": "Windows device",
                 "platform": platform.system() + " " + platform.release(),
-                "scan_scope": "Limited to running process names and targeted FiveM/GTA V installation locations. Selected game logs and resource files are analyzed locally; only matching file names, indicator names and line numbers are retained. A desktop screenshot is collected only after separate opt-in, preview, and send confirmation. No personal folders, browser data, chats, photos, passwords, general recent activity, Recycle Bin, USB history, Defender history, Prefetch or general software inventory is collected.",
+                "scan_scope": "Limited to running process metadata, targeted FiveM/GTA V files and selected game logs/resources, plus Windows Prefetch app-execution metadata for up to 30 days (application name, resolvable executable path, approximate last-run time). Prefetch timestamps are approximate and some paths may be unavailable. No network destinations, browser data, chats, photos, passwords, or personal documents are collected. A desktop screenshot is collected only after the disclosed consent, preview, and send confirmation.",
                 "process_count": len(processes),
                 "indicator_match_count": len(matches) + len(file_matches),
                 "unique_indicator_file_count": evidence_quality["unique_indicator_file_count"],
@@ -2101,7 +2145,7 @@ class InspectorApp(tk.Tk):
                 "signature_unverified_count": sum(1 for row in list(processes) + list(files) if row.get("signature_status") == "unverified"),
                 "game_process_context": sorted({game for proc in processes for game in proc.get("game_context", [])}),
                 "desktop_screenshot_status": self.desktop_screenshot_status,
-                "note": "Privacy-limited inspection. Only running process names and targeted FiveM/GTA V files are checked. Selected game logs/resources are analyzed locally and their contents are never uploaded; only matching names and line numbers are retained. A desktop screenshot is included only after separate opt-in, preview, and send confirmation. Indicators require human review and are not proof of cheating.",
+                "note": "Privacy-limited inspection. Includes Windows Prefetch execution metadata for up to 30 days: application name, available executable path, and approximate last-run time. This is not a complete or guaranteed history. Targeted FiveM/GTA V indicators, including the Salient SecurityHealthService path signature, require human review and are not proof by filename alone. A desktop screenshot is included only after consent, preview, and send confirmation.",
                 "processes": safe_processes,
             }
             self.report = redact_private_paths(self.report)
