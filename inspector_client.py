@@ -162,7 +162,7 @@ def add_localized_indicator_fields(report, language="ar"):
         "سجل $I في سلة المحذوفات يثبت وجود إدخال حذف؛ وجود ملف $R يعني أن محتوى الملف ما زال في السلة، وليس أنه خبيث.": "A Recycle Bin $I record confirms a deletion entry; a matching $R item means the content remains in the bin, not that it is malicious.",
         "مطابقة اسمية/مسارية فقط؛ يلزم التحقق من الملف والسياق قبل أي استنتاج.": "Name/path match only; verify the file and context before drawing conclusions."
     }
-    for collection_name in ("processes", "file_artifacts", "recent_apps_24h", "recent_files"):
+    for collection_name in ("processes", "file_artifacts", "recent_apps_30d", "recent_files"):
         for row in report.get(collection_name, []) or []:
             row["indicator_matches_display"] = localized_indicator_labels(
                 row.get("indicator_matches", []), language
@@ -1738,11 +1738,12 @@ class InspectorApp(tk.Tk):
             ("1. AUTHORIZATION", 12, pink, "bold"),
             ("Only run this scan on your own device or with the device owner's permission.", 10, white, "normal"),
             ("2. WHAT IS CHECKED", 12, pink, "bold"),
-            ("Running process names and targeted FiveM / GTA V installation files only.", 10, white, "normal"),
-            ("Selected game logs/resources are checked locally; only matched names and line numbers are sent.", 10, white, "normal"),
+            ("Running process names, targeted FiveM / GTA V files, and Windows app execution history for up to 30 days (app name, available file path, approximate last-run time).", 10, white, "normal"),
+            ("Selected game logs/resources are checked locally; only matched names, paths, and line numbers are sent. App history is limited to names, available paths, and approximate last-run times.", 10, white, "normal"),
             ("3. WHAT IS NEVER COLLECTED", 12, pink, "bold"),
             ("No personal folders, browser data, chats, photos, passwords or personal documents are collected.", 10, white, "normal"),
-            ("No Recycle Bin, USB, Defender, Recent, Prefetch or general software history.", 10, white, "normal"),
+            ("No Recycle Bin, USB, Defender, browser history, or personal documents. Only Windows Prefetch app-execution records for up to 30 days are reviewed.", 10, white, "normal"),
+            ("Prefetch times are approximate; some application paths may be unavailable. No network destinations or traffic details are collected.", 10, white, "normal"),
             ("No file contents are uploaded; no files are changed, deleted or executed.", 10, white, "normal"),
             ("4. REPORT", 12, pink, "bold"),
             ("Starting the scan sends this limited report to the assigned inspector. Indicators are not proof of cheating.", 10, white, "normal"),
@@ -2139,8 +2140,8 @@ class InspectorApp(tk.Tk):
                 "usb_device_history": [],
                 "usb_device_history_status": {"status": "not_collected"},
                 "file_artifacts": safe_files,
-                "recent_apps_24h": [],
-                "recent_apps_24h_count": 0,
+                "recent_apps_30d": safe_recent_apps,
+                "recent_apps_30d_count": len(safe_recent_apps),
                 "recent_files": [],
                 "recent_files_count": 0,
                 "signature_verified_count": sum(1 for row in list(processes) + list(files) if row.get("signature_status") == "verified"),
@@ -2276,7 +2277,7 @@ class InspectorApp(tk.Tk):
         left = tk.Frame(body, bg="#110d16", padx=12, pady=12, highlightbackground="#54203a", highlightthickness=1)
         left.pack(side="left", fill="y", padx=(0, 9))
         tk.Label(left, text="REPORT SECTIONS", bg="#110d16", fg="#ff4b91", font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(0, 8))
-        sections = [("FiveM / GTA V", len([x for x in self.report.get("file_artifacts", []) if x.get("scan_group") in ("ملفات FiveM وGTA V", "سجلات FiveM وCitizenFX", "سكربتات وإعدادات FiveM")])), ("Suspicious files", self.report.get("file_indicator_match_count", 0)), ("Processes", self.report.get("process_count", 0)), ("Recent activity", len(self.report.get("recent_apps_24h", []))), ("Deleted traces", len([x for x in self.report.get("file_artifacts", []) if x.get("scan_group") == "آثار ملفات محذوفة"]))]
+        sections = [("FiveM / GTA V", len([x for x in self.report.get("file_artifacts", []) if x.get("scan_group") in ("ملفات FiveM وGTA V", "سجلات FiveM وCitizenFX", "سكربتات وإعدادات FiveM")])), ("Suspicious files", self.report.get("file_indicator_match_count", 0)), ("Processes", self.report.get("process_count", 0)), ("Recent activity", len(self.report.get("recent_apps_30d", []))), ("Deleted traces", len([x for x in self.report.get("file_artifacts", []) if x.get("scan_group") == "آثار ملفات محذوفة"]))]
         for name, count in sections:
             tk.Label(left, text=f"▸  {name}  ({count})", bg="#110d16", fg="#e6dce6", font=("Segoe UI", 9), pady=6).pack(anchor="w")
         right = tk.Frame(body, bg="#110d16", padx=12, pady=10, highlightbackground="#54203a", highlightthickness=1)
@@ -2449,7 +2450,7 @@ class InspectorApp(tk.Tk):
 
             processes = report.get("processes", [])
             artifacts = report.get("file_artifacts", [])
-            recent_apps = report.get("recent_apps_24h", [])
+            recent_apps = report.get("recent_apps_30d", [])
             recent_files = report.get("recent_files", [])
             deleted = [x for x in artifacts if x.get("scan_group") == "آثار ملفات محذوفة"]
             game_evidence = [x for x in artifacts if x.get("scan_group") in {
