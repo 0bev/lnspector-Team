@@ -3,10 +3,10 @@
 ## Authorization and consent
 - Run an inspection only on your own device or when the device owner has authorized it.
 - Show the inspection scope before scanning. The person being inspected must actively accept before the scan starts.
-- A desktop screenshot is optional and must be separately enabled by the device owner for that inspection before capture.
+- The screenshot permission is stated in the consent terms before the person clicks "I AGREE". Clicking "I AGREE" authorizes one desktop screenshot at the end of that inspection; no extra checkbox or capture-permission popup is shown.
 - Before capture, show a clear visible notice. Capture only one desktop image at the end of the scan; do not capture in the background.
 - Show the captured image in a preview and require a separate, explicit confirmation before attaching it to the report and transmitting it.
-- If the person declines, closes the preview, or capture fails, continue by sending the inspection report without a screenshot.
+- If the person declines sending the image, closes the preview, or capture fails, continue by sending the inspection report without a screenshot.
 - Never capture or transmit screenshots without the device owner's knowledge and explicit consent.
 
 ## FiveM / GTA V inspection scope
