@@ -444,13 +444,6 @@ def collect_files(progress, max_files=5000, max_scan_seconds=25):
     for i, (path, st) in enumerate(candidates, 1):
         name = os.path.basename(path)
         matches = find_indicator_matches(name, path)
-        normalized_fivem_path = path.replace("/", "\\").casefold()
-        salient_path_match = bool(re.search(
-            r"\\citizen\\platform-\d+\\data\\control\\securityhealthservice\.exe$",
-            normalized_fivem_path
-        ))
-        if salient_path_match:
-            matches = list(dict.fromkeys(matches + ["Salient SecurityHealthService path signature"]))
         too_large = st.st_size > 250 * 1024 * 1024
         created = utc_timestamp(st.st_ctime)
         modified = utc_timestamp(st.st_mtime)
@@ -474,7 +467,7 @@ def collect_files(progress, max_files=5000, max_scan_seconds=25):
             "hash_skipped_large_file": too_large,
             "indicator_matches": list(dict.fromkeys(matches)),
             "context_flags": ["User/application location"],
-            "indicator_category": ("Salient — مسار ملف معروف" if salient_path_match else ("مؤشرات هاك/غش" if matches else "لا توجد مطابقة اسمية")),
+            "indicator_category": "مؤشرات هاك/غش" if matches else "لا توجد مطابقة اسمية",
             "assessment": "review" if matches else "metadata_only",
             "signature_status": "pending" if Path(name).suffix.casefold() in {".exe", ".dll"} else "not_checked",
             "signature_label": "جارٍ التحقق" if Path(name).suffix.casefold() in {".exe", ".dll"} else "لا ينطبق أو لم يتم التحقق"
