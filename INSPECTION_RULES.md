@@ -3,9 +3,7 @@
 ## Authorization and consent
 - Run an inspection only on your own device or when the device owner has authorized it.
 - Show the inspection scope before scanning. The person being inspected must actively accept before the scan starts.
-- This version does not capture or transmit desktop screenshots. The consent screen must state this clearly.
-- Any future optional screenshot feature must require a separate, explicit opt-in for each capture, show a visible capture notice, let the device owner preview the image, and require a separate confirmation before transmission.
-- Declining or cancelling a screenshot must not cancel the inspection. Never capture or transmit screenshots in the background or without the device owner's knowledge.
+- Do not capture or transmit desktop screenshots in this version. A future screenshot feature must use a separate, explicit opt-in, show a visible capture notice, provide a preview, and require confirmation before transmission.
 - Never capture or transmit screenshots in the background or without the device owner's knowledge.
 
 ## FiveM / GTA V inspection scope
