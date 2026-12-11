@@ -4,7 +4,9 @@ Collects limited process metadata and targeted FiveM / GTA V evidence.
 This version does not capture or transmit desktop screenshots.
 Run: python inspector_client.py
 """
+import base64
 import hashlib
+import io
 import json
 import os
 import platform
@@ -1702,15 +1704,15 @@ class InspectorApp(tk.Tk):
             ("Running process names and targeted FiveM / GTA V installation files only.", 10, white, "normal"),
             ("Selected game logs/resources are checked locally; only matched names and line numbers are sent.", 10, white, "normal"),
             ("3. WHAT IS NEVER COLLECTED", 12, pink, "bold"),
-            ("No screenshot, personal folders, browser data, chats, photos, passwords or personal documents.", 10, white, "normal"),
+            ("No personal folders, browser data, chats, photos, passwords or personal documents are collected.", 10, white, "normal"),
             ("No Recycle Bin, USB, Defender, Recent, Prefetch or general software history.", 10, white, "normal"),
             ("No file contents are uploaded; no files are changed, deleted or executed.", 10, white, "normal"),
             ("4. REPORT", 12, pink, "bold"),
             ("Starting the scan sends this limited report to the assigned inspector. Indicators are not proof of cheating.", 10, white, "normal"),
             ("5. OPTIONAL DESKTOP SCREENSHOT", 12, pink, "bold"),
-            ("This version does not capture or send desktop screenshots.", 10, white, "normal"),
-            ("Any future screenshot option will require separate permission, a visible notice, a preview, and a separate send confirmation.", 10, white, "normal"),
-            ("Declining a screenshot will not cancel the inspection.", 10, white, "normal"),
+            ("A desktop screenshot is optional and requires separate permission before capture.", 10, white, "normal"),
+            ("You will see a visible capture notice and preview; it is sent only after a second confirmation.", 10, white, "normal"),
+            ("Declining or skipping the screenshot will not cancel the inspection.", 10, white, "normal"),
         ]
         y = card_y1 + 30
         for text, size, color, weight in terms:
@@ -1754,6 +1756,8 @@ class InspectorApp(tk.Tk):
         tk.Label(panel, text="The inspection will collect the evidence described in the consent notice. "
                  "No files will be changed or removed.", bg="#110d16", fg="#c4b8c7",
                  font=("Segoe UI", 10), wraplength=560, justify="center").pack(pady=(14, 24))
+        self.screenshot_opt_in = tk.BooleanVar(value=False)
+        tk.Checkbutton(panel, text="OPTIONAL: Capture one desktop screenshot at the end of the scan. I will preview it before it can be sent.", variable=self.screenshot_opt_in, bg="#110d16", fg="#ff91b7", activebackground="#110d16", activeforeground="#ff91b7", selectcolor="#24101c", font=("Segoe UI", 9, "bold"), wraplength=590, justify="left").pack(anchor="w", pady=(0, 16))
         buttons = tk.Frame(panel, bg="#110d16")
         buttons.pack()
         tk.Button(buttons, text="NO — EXIT", command=self.destroy, bg="#17131d", fg="#f4eaf2",
@@ -1976,10 +1980,11 @@ class InspectorApp(tk.Tk):
             messagebox.showerror(APP, self._t("تعذر التحقق من صلاحية الجلسة. لم يبدأ الفحص حفاظًا على منع التكرار. ", "Could not validate the session. Inspection did not start to prevent reuse. ") + type(exc).__name__)
             return
 
-        # Privacy by default: this client never captures or uploads desktop screenshots.
+        # Screenshot capture is optional and requires a separate opt-in for this scan.
+        self.desktop_screenshot_opted_in = bool(getattr(self, "screenshot_opt_in", None) and self.screenshot_opt_in.get())
         self.desktop_screenshot_base64 = None
         self.desktop_screenshot_captured_at = None
-        self.desktop_screenshot_status = "not_collected"
+        self.desktop_screenshot_status = "awaiting_capture" if self.desktop_screenshot_opted_in else "declined"
 
         self.scan_stage = "progress"
         self.scan_running = True
@@ -2061,7 +2066,7 @@ class InspectorApp(tk.Tk):
                 "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "device_label": "Windows device",
                 "platform": platform.system() + " " + platform.release(),
-                "scan_scope": "Limited to running process names and targeted FiveM/GTA V installation locations. Selected game logs and resource files are analyzed locally; only matching file names, indicator names and line numbers are retained. No desktop screenshot, personal folders, browser data, chats, photos, passwords, general recent activity, Recycle Bin, USB history, Defender history, Prefetch or general software inventory is collected.",
+                "scan_scope": "Limited to running process names and targeted FiveM/GTA V installation locations. Selected game logs and resource files are analyzed locally; only matching file names, indicator names and line numbers are retained. A desktop screenshot is collected only after separate opt-in, preview, and send confirmation. No personal folders, browser data, chats, photos, passwords, general recent activity, Recycle Bin, USB history, Defender history, Prefetch or general software inventory is collected.",
                 "process_count": len(processes),
                 "indicator_match_count": len(matches) + len(file_matches),
                 "unique_indicator_file_count": evidence_quality["unique_indicator_file_count"],
@@ -2097,8 +2102,8 @@ class InspectorApp(tk.Tk):
                 "signature_verified_count": sum(1 for row in list(processes) + list(files) if row.get("signature_status") == "verified"),
                 "signature_unverified_count": sum(1 for row in list(processes) + list(files) if row.get("signature_status") == "unverified"),
                 "game_process_context": sorted({game for proc in processes for game in proc.get("game_context", [])}),
-                "desktop_screenshot_status": "not_collected",
-                "note": "Privacy-limited inspection. Only running process names and targeted FiveM/GTA V files are checked. Selected game logs/resources are analyzed locally and their contents are never uploaded; only matching names and line numbers are retained. No desktop screenshot or personal activity history is collected. Indicators require human review and are not proof of cheating.",
+                "desktop_screenshot_status": self.desktop_screenshot_status,
+                "note": "Privacy-limited inspection. Only running process names and targeted FiveM/GTA V files are checked. Selected game logs/resources are analyzed locally and their contents are never uploaded; only matching names and line numbers are retained. A desktop screenshot is included only after separate opt-in, preview, and send confirmation. Indicators require human review and are not proof of cheating.",
                 "processes": safe_processes,
             }
             self.report = redact_private_paths(self.report)
@@ -2112,10 +2117,96 @@ class InspectorApp(tk.Tk):
             self.after(0, lambda: messagebox.showerror(APP, self._t("تعذر إكمال الفحص. تم استهلاك الجلسة لمنع إعادة استخدامها؛ تواصل مع المسؤول لإنشاء جلسة جديدة.", "Inspection could not be completed. This one-time session remains locked; contact the inspector for a new session.")))
 
     def _show_report(self):
-        # The scanned person sees completion only; findings remain in the inspector dashboard.
+        # Show completion first. Optional capture requires a separate explicit opt-in.
         self.scan_stage = "complete"
         self._build()
-        self.after(150, lambda: self.send_report(auto=True))
+        if getattr(self, "desktop_screenshot_opted_in", False):
+            self.after(250, self._offer_desktop_screenshot)
+        else:
+            self.after(250, lambda: self.send_report(auto=True))
+
+    def _offer_desktop_screenshot(self):
+        if not messagebox.askyesno(APP, "You previously allowed one screenshot. Capture the current desktop now?\n\nA visible notice will appear. The image will be previewed and will NOT be sent unless you confirm again."):
+            self.desktop_screenshot_status = "declined_before_capture"
+            self.report["desktop_screenshot_status"] = self.desktop_screenshot_status
+            self.send_report(auto=True)
+            return
+        notice = tk.Toplevel(self)
+        notice.title("3EN INSPECT — SCREENSHOT CAPTURE")
+        notice.configure(bg="#100d15")
+        notice.resizable(False, False)
+        notice.attributes("-topmost", True)
+        tk.Label(notice, text="SCREENSHOT CAPTURE IN PROGRESS", bg="#100d15", fg="#ff6b9c",
+                 font=("Segoe UI", 12, "bold"), padx=28, pady=18).pack()
+        tk.Label(notice, text="One desktop image only. Preview and separate send confirmation required.",
+                 bg="#100d15", fg="#f5edf4", font=("Segoe UI", 9), padx=20, pady=8).pack()
+        notice.update_idletasks()
+        notice.update()
+        try:
+            from PIL import Image, ImageGrab, ImageTk
+            captured = ImageGrab.grab(all_screens=True).convert("RGB")
+            captured.thumbnail((1440, 900), Image.Resampling.LANCZOS)
+            buffer = io.BytesIO()
+            captured.save(buffer, format="JPEG", quality=62, optimize=True)
+            image_bytes = buffer.getvalue()
+            if not image_bytes or len(image_bytes) > 1800000:
+                raise ValueError("Screenshot exceeds the 1.8 MB upload limit.")
+            self.desktop_screenshot_base64 = base64.b64encode(image_bytes).decode("ascii")
+            self.desktop_screenshot_captured_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            self.desktop_screenshot_status = "captured_pending_preview"
+            notice.destroy()
+            self._show_screenshot_preview(captured)
+        except Exception as exc:
+            try:
+                notice.destroy()
+            except Exception:
+                pass
+            self.desktop_screenshot_base64 = None
+            self.desktop_screenshot_status = "capture_failed"
+            self.report["desktop_screenshot_status"] = self.desktop_screenshot_status
+            messagebox.showwarning(APP, "Could not capture a desktop screenshot: " + type(exc).__name__ + ". The inspection report will still be sent without an image.")
+            self.send_report(auto=True)
+
+    def _show_screenshot_preview(self, image):
+        from PIL import Image, ImageTk
+        preview = tk.Toplevel(self)
+        preview.title("3EN INSPECT — Screenshot Preview")
+        preview.configure(bg="#08070d")
+        preview.geometry("900x680")
+        preview.minsize(700, 520)
+        tk.Label(preview, text="SCREENSHOT PREVIEW", bg="#08070d", fg="#ff6b9c",
+                 font=("Segoe UI", 16, "bold")).pack(pady=(16, 5))
+        tk.Label(preview, text="Review the exact image below. It is not uploaded yet.",
+                 bg="#08070d", fg="#d6cbd6", font=("Segoe UI", 9)).pack(pady=(0, 12))
+        display = image.copy()
+        display.thumbnail((850, 500), Image.Resampling.LANCZOS)
+        self._screenshot_preview_photo = ImageTk.PhotoImage(display)
+        tk.Label(preview, image=self._screenshot_preview_photo, bg="#08070d").pack(padx=12, pady=8)
+        actions = tk.Frame(preview, bg="#08070d")
+        actions.pack(pady=12)
+        def send_with_image():
+            if not messagebox.askyesno(APP, "Confirm: send this desktop screenshot with the inspection report to the authorized dashboard?"):
+                return
+            self.report["desktop_screenshot_base64"] = self.desktop_screenshot_base64
+            self.report["desktop_screenshot_mime"] = "image/jpeg"
+            self.report["desktop_screenshot_captured_at"] = self.desktop_screenshot_captured_at
+            self.report["desktop_screenshot_consent"] = True
+            self.report["desktop_screenshot_send_confirmed"] = True
+            self.report["desktop_screenshot_status"] = "sent_with_report"
+            preview.destroy()
+            self.send_report(auto=True)
+        def send_without_image():
+            self.desktop_screenshot_base64 = None
+            self.report["desktop_screenshot_status"] = "preview_declined"
+            preview.destroy()
+            self.send_report(auto=True)
+        tk.Button(actions, text="CONFIRM & SEND SCREENSHOT + REPORT", command=send_with_image,
+                  bg="#f22979", fg="#160711", relief="flat", font=("Segoe UI", 10, "bold"),
+                  padx=18, pady=11).pack(side="left", padx=7)
+        tk.Button(actions, text="SEND REPORT WITHOUT SCREENSHOT", command=send_without_image,
+                  bg="#24101c", fg="#ff9abb", relief="flat", font=("Segoe UI", 9, "bold"),
+                  padx=18, pady=11).pack(side="left", padx=7)
+        preview.protocol("WM_DELETE_WINDOW", send_without_image)
 
     def _build_results_screen(self):
         """Display a compact, evidence-led results dashboard after the scan."""
@@ -2191,8 +2282,7 @@ class InspectorApp(tk.Tk):
             endpoint = self.active_dashboard_url.rstrip("/") + "/api/v1/session-report"
             if hasattr(self, "status"):
                 self.status.set(self._t("جارٍ إرسال التقرير إلى لوحة المسؤول…", "Sending report to the inspector dashboard…"))
-            # Screenshots are intentionally never collected or transmitted.
-            self.report["desktop_screenshot_status"] = "not_collected"
+            # Screenshot bytes are present only after preview and a second explicit confirmation.
             summary_text = (
                 f"{self.report['review_label_ar']} — {self.report['indicator_match_count']} مؤشرات عمليات "
                 f"و{self.report.get('file_indicator_match_count', 0)} مؤشرات ملفات للمراجعة"

@@ -12,6 +12,7 @@ Do not expose publicly without HTTPS and network-level protections.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -1376,10 +1377,27 @@ def ingest_session_report():
         payload = data.get("report", {})
         if not isinstance(payload, (dict, list)):
             abort(400, "report must be a JSON object or array.")
-        if isinstance(payload, dict) and any(
-            key in payload for key in ("desktop_screenshot_base64", "screenshot", "screen_capture")
+        if isinstance(payload, dict) and payload.get("desktop_screenshot_base64"):
+            encoded_image = payload.get("desktop_screenshot_base64")
+            if not (
+                payload.get("desktop_screenshot_consent") is True
+                and payload.get("desktop_screenshot_send_confirmed") is True
+                and payload.get("desktop_screenshot_mime") == "image/jpeg"
+                and payload.get("desktop_screenshot_status") == "sent_with_report"
+                and isinstance(encoded_image, str)
+                and len(encoded_image) <= 2500000
+            ):
+                abort(400, "Screenshot consent and confirmation are required.")
+            try:
+                image_bytes = base64.b64decode(encoded_image, validate=True)
+            except (ValueError, TypeError):
+                abort(400, "Screenshot data is invalid.")
+            if not image_bytes.startswith(b"\xff\xd8\xff") or len(image_bytes) > 1800000:
+                abort(400, "Only a compressed JPEG screenshot up to 1.8 MB is accepted.")
+        elif isinstance(payload, dict) and any(
+            key in payload for key in ("screenshot", "screen_capture")
         ):
-            abort(400, "Desktop screenshots and screen captures are not accepted.")
+            abort(400, "Unsupported image payload.")
         label = str(data.get("computer_label", "Unspecified"))[:100]
         summary = str(data.get("summary", ""))[:1000]
         cur = con.execute("INSERT INTO reports(session_id,computer_label,created_at,summary,payload,submitted_by) VALUES(?,?,?,?,?,?)",
@@ -1580,6 +1598,22 @@ def report_detail(report_id):
         envelope = {"raw_result": str(r["payload"])}
     # Unwrap actual scan data if it is nested in the submitted report envelope.
     report_data = envelope.get("report") if isinstance(envelope.get("report"), dict) else envelope
+    screenshot_data_url = None
+    screenshot_b64 = report_data.get("desktop_screenshot_base64") if isinstance(report_data, dict) else None
+    if (
+        isinstance(screenshot_b64, str)
+        and report_data.get("desktop_screenshot_status") == "sent_with_report"
+        and report_data.get("desktop_screenshot_consent") is True
+        and report_data.get("desktop_screenshot_send_confirmed") is True
+        and report_data.get("desktop_screenshot_mime") == "image/jpeg"
+        and len(screenshot_b64) <= 2500000
+    ):
+        try:
+            screenshot_bytes = base64.b64decode(screenshot_b64, validate=True)
+            if screenshot_bytes.startswith(b"\xff\xd8\xff") and len(screenshot_bytes) <= 1800000:
+                screenshot_data_url = "data:image/jpeg;base64," + screenshot_b64
+        except (ValueError, TypeError):
+            screenshot_data_url = None
     processes = report_data.get("processes", []) if isinstance(report_data.get("processes", []), list) else []
     findings = [p for p in processes if isinstance(p, dict) and p.get("indicator_matches")]
     # Put processes with name-based indicators first, then show all remaining processes.
@@ -1761,6 +1795,14 @@ def report_detail(report_id):
         <div class="report-metric">ملفات مواقع FiveM<strong>{{ report_data.get('fivem_artifact_count', 0) }}</strong></div>
         <div class="report-metric">مؤشرات FiveM<strong>{{ report_data.get('fivem_indicator_match_count', 0) }}</strong></div>
       </div>
+      {% if screenshot_data_url %}
+      <div class="card" id="desktop-screenshot">
+        <h2>Desktop Screenshot · صورة سطح المكتب</h2>
+        <p class="muted">تم التقاط الصورة بعد موافقة منفصلة، وعرضها للمعاينة، ثم تأكيد إرسالها.</p>
+        <img src="{{ screenshot_data_url }}" alt="Consented desktop screenshot" style="display:block;max-width:100%;height:auto;max-height:850px;margin:12px auto;border:1px solid #ffffff24;border-radius:12px">
+        <p class="muted">وقت الالتقاط: {{ report_data.get('desktop_screenshot_captured_at') or 'غير متاح' }}</p>
+      </div>
+      {% endif %}
       <div class="finding-toolbar" role="search">
         <input id="forensic-search" type="search" placeholder="ابحث في النتائج والمسارات والتواريخ…" aria-label="Search findings, paths and timestamps">
         <button class="finding-filter" type="button" data-filter="all" aria-pressed="true">الكل</button>
@@ -1881,7 +1923,7 @@ def report_detail(report_id):
       </div>
       <script>(function(){const input=document.getElementById('forensic-search'),entries=Array.from(document.querySelectorAll('[data-report-entry]')),filters=Array.from(document.querySelectorAll('[data-filter]')),counter=document.getElementById('finding-counter');let active='all';function apply(){const q=(input?.value||'').trim().toLocaleLowerCase();let shown=0;entries.forEach(el=>{const text=(el.innerText||'').toLocaleLowerCase(),severity=el.dataset.severity||'info';const ok=(active==='all'||severity===active)&&(!q||text.includes(q));el.style.display=ok?'block':'none';if(ok)shown++;});if(counter)counter.textContent=shown+' / '+entries.length+' entries';}filters.forEach(btn=>btn.addEventListener('click',()=>{active=btn.dataset.filter;filters.forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));apply();}));input?.addEventListener('input',apply);apply();})();</script>
     </div></main></div>
-    """,r=r,report_data=report_data,processes=processes,visible_processes=visible_processes,process_page=process_page,process_pages=process_pages,process_count=process_count,match_count=match_count,startup=startup,findings=findings,artifacts=artifacts,visible_artifacts=visible_artifacts,artifact_page=artifact_page,artifact_pages=artifact_pages,file_artifact_count=file_artifact_count,status_title=status_title,status_class=status_class,status_detail=status_detail,actor_role=actor["role"],source_label=source_label,target_label=target_label,recent_apps=recent_apps,visible_recent_apps=visible_recent_apps,recent_files=recent_files,visible_recent_files=visible_recent_files,defender_history=defender_history,usb_device_history=usb_device_history)
+    """,r=r,report_data=report_data,processes=processes,visible_processes=visible_processes,process_page=process_page,process_pages=process_pages,process_count=process_count,match_count=match_count,startup=startup,findings=findings,artifacts=artifacts,visible_artifacts=visible_artifacts,artifact_page=artifact_page,artifact_pages=artifact_pages,file_artifact_count=file_artifact_count,status_title=status_title,status_class=status_class,status_detail=status_detail,actor_role=actor["role"],source_label=source_label,target_label=target_label,recent_apps=recent_apps,visible_recent_apps=visible_recent_apps,recent_files=recent_files,visible_recent_files=visible_recent_files,defender_history=defender_history,usb_device_history=usb_device_history,screenshot_data_url=screenshot_data_url)
 
 @app.post("/reports/<int:report_id>/send-discord")
 @login_required

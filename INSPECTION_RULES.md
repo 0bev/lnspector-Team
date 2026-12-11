@@ -3,8 +3,11 @@
 ## Authorization and consent
 - Run an inspection only on your own device or when the device owner has authorized it.
 - Show the inspection scope before scanning. The person being inspected must actively accept before the scan starts.
-- Do not capture or transmit desktop screenshots in this version. A future screenshot feature must use a separate, explicit opt-in, show a visible capture notice, provide a preview, and require confirmation before transmission.
-- Never capture or transmit screenshots in the background or without the device owner's knowledge.
+- A desktop screenshot is optional and must be separately enabled by the device owner for that inspection before capture.
+- Before capture, show a clear visible notice. Capture only one desktop image at the end of the scan; do not capture in the background.
+- Show the captured image in a preview and require a separate, explicit confirmation before attaching it to the report and transmitting it.
+- If the person declines, closes the preview, or capture fails, continue by sending the inspection report without a screenshot.
+- Never capture or transmit screenshots without the device owner's knowledge and explicit consent.
 
 ## FiveM / GTA V inspection scope
 - Limit checks to running process metadata and targeted FiveM / GTA V installation files, selected CitizenFX logs, and game resource/configuration files.
