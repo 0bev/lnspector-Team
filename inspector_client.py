@@ -1284,15 +1284,15 @@ def resolve_prefetch_app_path(executable, processes=None, language="ar"):
 
 
 def collect_recent_apps(processes, progress, deleted_file_findings=None, language="ar"):
-    """Collect live processes and last-24h Prefetch execution records, including records for deleted apps."""
+    """Collect app names, resolvable paths and approximate last-run times from the last 30 days."""
     import time
 
-    cutoff = time.time() - 24 * 60 * 60
+    cutoff = time.time() - 30 * 24 * 60 * 60
     observed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     recent = []
     seen_processes = set()
 
-    # A currently visible process is active now even if it started more than 24h ago.
+    # Only currently running apps started within the disclosed 30-day window are listed.
     for proc in processes or []:
         name = proc.get("process_name") or proc.get("file_name") or "Unknown"
         path = proc.get("executable_path") or ""
@@ -1315,12 +1315,12 @@ def collect_recent_apps(processes, progress, deleted_file_findings=None, languag
         recent.append({
             "app_name": name, "file_name": proc.get("file_name") or name,
             "path": path or "Unavailable",
-            "last_seen_at": observed_at, "last_seen_display": format_saudi_time(observed_at, language),
+            "last_seen_at": started_at or observed_at, "last_seen_display": format_saudi_time(started_at or observed_at, language),
             "process_started_at": started_at, "process_started_display": started_display,
             "evidence_source": "عملية جارية — تمت ملاحظتها أثناء الفحص" if language == "ar" else "Currently running process — observed during inspection",
             "time_accuracy": "live_process_observation", "currently_running": True,
-            "started_within_24h": started_recently,
-            "activity_window": ("يعمل الآن" if started_recently else "يعمل الآن؛ بدأ قبل أكثر من 24 ساعة") if language == "ar" else ("Currently running" if started_recently else "Currently running; started over 24 hours ago"),
+            "started_within_30d": started_recently,
+            "activity_window": ("آخر تشغيل خلال 30 يومًا" if started_recently else "تشغيل حالي؛ بدأ قبل أكثر من 30 يومًا") if language == "ar" else ("Last started within 30 days" if started_recently else "Currently running; started over 30 days ago"),
             "indicator_matches": proc.get("indicator_matches", []),
             "indicator_category": proc.get("indicator_category", "No name match"),
             "signature_status": proc.get("signature_status", "not_checked"),
@@ -1368,14 +1368,14 @@ def collect_recent_apps(processes, progress, deleted_file_findings=None, languag
                     deleted_at = deleted_row.get("deleted_at") if deleted_row else None
                     recent.append({
                         "app_name": app_name, "file_name": entry.name,
-                        "path": "بيانات Windows Prefetch (مسار النظام مخفي)" if language == "ar" else "Windows Prefetch metadata (system path hidden)",
+                        "path": resolve_prefetch_app_path(prefetch_executable, processes, language),
                         "last_seen_at": prefetch_time,
                         "last_seen_display": format_saudi_time(prefetch_time, language),
                         "evidence_source": "سجل Windows Prefetch (.pf) — قرينة تشغيل تقريبية" if language == "ar" else "Windows Prefetch (.pf) — approximate execution record",
                         "time_accuracy": "approximate_prefetch_timestamp",
                         "prefetch_key": entry.name.casefold(), "currently_running": False,
-                        "started_within_24h": True,
-                        "activity_window": "آخر 24 ساعة — وقت Prefetch تقريبي" if language == "ar" else "Last 24 hours — approximate Prefetch timestamp",
+                        "started_within_30d": True,
+                        "activity_window": "آخر 30 يومًا — وقت تشغيل تقريبي من Prefetch" if language == "ar" else "Last 30 days — approximate Prefetch execution time",
                         "deleted_file_name_match": bool(deleted_row),
                         "deleted_at": deleted_at,
                         "deleted_at_display": format_saudi_time(deleted_at, language) if deleted_at else None,
@@ -1391,7 +1391,7 @@ def collect_recent_apps(processes, progress, deleted_file_findings=None, languag
         pass
 
     recent.sort(key=lambda row: row.get("last_seen_at") or "", reverse=True)
-    progress(90, f"Collected current processes and last-24h execution records: {len(recent)}")
+    progress(90, f"Collected app names, paths and approximate last-run times within 30 days: {len(recent)}")
     return recent
 
 
@@ -2069,7 +2069,7 @@ class InspectorApp(tk.Tk):
                 "game_context", "assessment", "signature_status", "signature_label",
             )
             file_fields = (
-                "artifact_type", "scan_group", "source", "file_name", "indicator_matches",
+                "artifact_type", "scan_group", "source", "file_name", "path", "indicator_matches",
                 "indicator_category", "assessment", "evidence_confidence", "evidence_reason",
                 "fivem_indicator_categories", "matched_line_numbers", "matched_line_count",
                 "signature_status", "signature_label", "content_uploaded",
