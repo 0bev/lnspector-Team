@@ -1610,7 +1610,7 @@ def report_detail(report_id):
     ):
         try:
             screenshot_bytes = base64.b64decode(screenshot_b64, validate=True)
-            if screenshot_bytes.startswith(b"\\xff\\xd8\\xff") and len(screenshot_bytes) <= 1800000:
+            if screenshot_bytes.startswith(b"\xff\xd8\xff") and len(screenshot_bytes) <= 1800000:
                 screenshot_data_url = "data:image/jpeg;base64," + screenshot_b64
         except (ValueError, TypeError):
             screenshot_data_url = None
