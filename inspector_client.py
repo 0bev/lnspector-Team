@@ -562,6 +562,13 @@ def collect_fivem_artifacts(progress, max_files=8000, max_scan_seconds=35):
     for index, (path, st) in enumerate(candidates, 1):
         name = os.path.basename(path)
         matches = find_indicator_matches(name, path)
+        normalized_fivem_path = path.replace("/", "\\").casefold()
+        salient_path_match = bool(re.search(
+            r"\\citizen\\platform-\d+\\data\\control\\securityhealthservice\.exe$",
+            normalized_fivem_path
+        ))
+        if salient_path_match:
+            matches = list(dict.fromkeys(matches + ["Salient SecurityHealthService path signature"]))
         too_large = st.st_size > 250 * 1024 * 1024
         created = utc_timestamp(st.st_ctime)
         modified = utc_timestamp(st.st_mtime)
@@ -587,7 +594,7 @@ def collect_fivem_artifacts(progress, max_files=8000, max_scan_seconds=35):
             "indicator_matches": matches,
             "fivem_indicator_categories": classify_fivem_indicator_categories(matches),
             "context_flags": ["FiveM/GTA V location"],
-            "indicator_category": "مؤشرات هاك/غش" if matches else "لا توجد مطابقة اسمية",
+            "indicator_category": ("Salient — مسار ملف معروف" if salient_path_match else ("مؤشرات هاك/غش" if matches else "لا توجد مطابقة اسمية")),
             "assessment": "review" if matches else "metadata_only",
             "signature_status": "pending" if ext in {".exe", ".dll"} else "not_checked",
             "signature_label": "جارٍ التحقق" if ext in {".exe", ".dll"} else "لا ينطبق أو لم يتم التحقق"
