@@ -1392,7 +1392,7 @@ def ingest_session_report():
                 image_bytes = base64.b64decode(encoded_image, validate=True)
             except (ValueError, TypeError):
                 abort(400, "Screenshot data is invalid.")
-            if not image_bytes.startswith(b"\\xff\\xd8\\xff") or len(image_bytes) > 1800000:
+            if not image_bytes.startswith(b"\xff\xd8\xff") or len(image_bytes) > 1800000:
                 abort(400, "Only a compressed JPEG screenshot up to 1.8 MB is accepted.")
         elif isinstance(payload, dict) and any(
             key in payload for key in ("screenshot", "screen_capture")
