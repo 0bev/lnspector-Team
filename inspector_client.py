@@ -2062,8 +2062,8 @@ class InspectorApp(tk.Tk):
             file_matches = [item for item in files if item.get("indicator_matches")]
             fivem_matches = [item for item in fivem_files if item.get("indicator_matches")]
 
-            # Data minimization: never transmit PIDs, full executable paths, timestamps,
-            # file hashes, file sizes, or unrelated process metadata.
+            # Process records stay minimal. Full paths/timestamps are sent only for the
+            # explicitly disclosed 30-day app history and targeted FiveM file findings.
             process_fields = (
                 "process_name", "file_name", "indicator_matches", "indicator_category",
                 "game_context", "assessment", "signature_status", "signature_label",
