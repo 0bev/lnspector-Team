@@ -2104,20 +2104,15 @@ def report_pdf(report_id):
         story.append(p(T("لا توجد سجلات USB متاحة.","No USB registry history entries were available.")))
 
     if recent_apps:
-        story.append(p(T("البرامج التي لها سجل خلال آخر 30 يومًا","Applications with activity evidence in the last 30 days"),"Head3EN"))
-        rows=[[c(T("البرنامج","Application")),c(T("آخر وقت — السعودية","Last seen — Saudi Arabia")),c(T("الحالة","Status")),c(T("مصدر الدليل","Evidence source")),c(T("وقت الحذف","Deletion time"))]]
+        story.append(p(T("سجل تشغيل التطبيقات — آخر 30 يومًا","Application execution history — last 30 days"),"Head3EN"))
+        rows=[[c(T("التطبيق","Application")),c(T("مسار التطبيق","Application path")),c(T("وقت آخر تشغيل — السعودية","Last run — Saudi Arabia"))]]
         for item in recent_apps:
             if not isinstance(item,dict): continue
             seen_time=format_saudi_time(item.get("last_seen_at"),language) if item.get("last_seen_at") else item.get("last_seen_display")
-            if item.get("currently_running") and item.get("process_started_at"):
-                seen_time = str(seen_time or "") + T(" · بدأ: ", " · Started: ") + format_saudi_time(item.get("process_started_at"), language)
-            state=T("يعمل الآن","Currently running") if item.get("currently_running") else T("سجل Prefetch تقريبي","Approximate Prefetch record")
-            if item.get("deleted_file_name_match"): state+=T(" · اسم مطابق لسجل محذوف (المسار غير مؤكد)"," · deleted filename match (path not confirmed)")
-            deleted_time=format_saudi_time(item.get("deleted_at"),language) if item.get("deleted_at") else "—"
-            rows.append([c(item.get("app_name") or item.get("file_name"),100),c(seen_time,100),c(state,130),c(item.get("evidence_source"),120),c(deleted_time,100)])
-        story.append(table(rows,[29*mm,40*mm,42*mm,40*mm,20*mm]))
+            rows.append([c(item.get("app_name") or item.get("file_name"),100),c(item.get("path") or "غير متاح",100),c(seen_time,100)])
+        story.append(table(rows,[42*mm,83*mm,46*mm]))
     else:
-        story.append(p(T("لم تتوفر عمليات جارية أو سجلات Prefetch ضمن آخر 30 يومًا.","No current processes or Prefetch execution records were available.")))
+        story.append(p(T("لا توجد سجلات تشغيل متاحة خلال آخر 30 يومًا.","No application execution records were available in the last 30 days.")))
 
     if recent_files:
         story.append(p(T("Recent — اختصارات الملفات الحديثة وآثار الحذف","Recent — recent file shortcuts and deleted-file traces"),"Head3EN"))
