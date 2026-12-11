@@ -1709,10 +1709,10 @@ class InspectorApp(tk.Tk):
             ("No file contents are uploaded; no files are changed, deleted or executed.", 10, white, "normal"),
             ("4. REPORT", 12, pink, "bold"),
             ("Starting the scan sends this limited report to the assigned inspector. Indicators are not proof of cheating.", 10, white, "normal"),
-            ("5. OPTIONAL DESKTOP SCREENSHOT", 12, pink, "bold"),
-            ("A desktop screenshot is optional and requires separate permission before capture.", 10, white, "normal"),
-            ("You will see a visible capture notice and preview; it is sent only after a second confirmation.", 10, white, "normal"),
-            ("Declining or skipping the screenshot will not cancel the inspection.", 10, white, "normal"),
+            ("5. DESKTOP SCREENSHOT", 12, pink, "bold"),
+            ("By clicking I AGREE, you authorize one desktop screenshot at the end of this inspection.", 10, white, "normal"),
+            ("A visible capture notice and image preview will appear. The image is sent only if you confirm after reviewing it.", 10, white, "normal"),
+            ("If you decline sending the image, the inspection report will still be sent without it.", 10, white, "normal"),
         ]
         y = card_y1 + 30
         for text, size, color, weight in terms:
@@ -1756,8 +1756,6 @@ class InspectorApp(tk.Tk):
         tk.Label(panel, text="The inspection will collect the evidence described in the consent notice. "
                  "No files will be changed or removed.", bg="#110d16", fg="#c4b8c7",
                  font=("Segoe UI", 10), wraplength=560, justify="center").pack(pady=(14, 24))
-        self.screenshot_opt_in = tk.BooleanVar(value=False)
-        tk.Checkbutton(panel, text="OPTIONAL: Capture one desktop screenshot at the end of the scan. I will preview it before it can be sent.", variable=self.screenshot_opt_in, bg="#110d16", fg="#ff91b7", activebackground="#110d16", activeforeground="#ff91b7", selectcolor="#24101c", font=("Segoe UI", 9, "bold"), wraplength=590, justify="left").pack(anchor="w", pady=(0, 16))
         buttons = tk.Frame(panel, bg="#110d16")
         buttons.pack()
         tk.Button(buttons, text="NO — EXIT", command=self.destroy, bg="#17131d", fg="#f4eaf2",
@@ -1980,11 +1978,11 @@ class InspectorApp(tk.Tk):
             messagebox.showerror(APP, self._t("تعذر التحقق من صلاحية الجلسة. لم يبدأ الفحص حفاظًا على منع التكرار. ", "Could not validate the session. Inspection did not start to prevent reuse. ") + type(exc).__name__)
             return
 
-        # Screenshot capture is optional and requires a separate opt-in for this scan.
-        self.desktop_screenshot_opted_in = bool(getattr(self, "screenshot_opt_in", None) and self.screenshot_opt_in.get())
+        # The I AGREE action on the preceding consent screen authorizes one screenshot.
+        self.desktop_screenshot_opted_in = True
         self.desktop_screenshot_base64 = None
         self.desktop_screenshot_captured_at = None
-        self.desktop_screenshot_status = "awaiting_capture" if self.desktop_screenshot_opted_in else "declined"
+        self.desktop_screenshot_status = "awaiting_capture"
 
         self.scan_stage = "progress"
         self.scan_running = True
@@ -2126,11 +2124,8 @@ class InspectorApp(tk.Tk):
             self.after(250, lambda: self.send_report(auto=True))
 
     def _offer_desktop_screenshot(self):
-        if not messagebox.askyesno(APP, "You previously allowed one screenshot. Capture the current desktop now?\n\nA visible notice will appear. The image will be previewed and will NOT be sent unless you confirm again."):
-            self.desktop_screenshot_status = "declined_before_capture"
-            self.report["desktop_screenshot_status"] = self.desktop_screenshot_status
-            self.send_report(auto=True)
-            return
+        # The device owner already authorized one capture in the consent terms.
+        # The visible notice and preview remain; sending still requires a separate confirmation.
         notice = tk.Toplevel(self)
         notice.title("3EN INSPECT — SCREENSHOT CAPTURE")
         notice.configure(bg="#100d15")
