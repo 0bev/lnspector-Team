@@ -61,6 +61,7 @@ DISCORD_OAUTH_CLIENT_SECRET = os.environ.get("DISCORD_OAUTH_CLIENT_SECRET", "").
 DISCORD_OAUTH_REDIRECT_URI = os.environ.get("DISCORD_OAUTH_REDIRECT_URI", "").strip()
 DISCORD_GUILD_ID = os.environ.get("DISCORD_GUILD_ID", "1556983204219715614").strip()
 DISCORD_ALLOWED_ROLE_ID = os.environ.get("DISCORD_ALLOWED_ROLE_ID", "1556984184558325830").strip()
+DISCORD_ADDONS_ROLE_ID = os.environ.get("DISCORD_ADDONS_ROLE_ID", "1556984197430779954").strip()
 DISCORD_BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
 GITHUB_ACTIONS_TOKEN = os.environ.get("GITHUB_ACTIONS_TOKEN", "").strip()
 GITHUB_REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "dlta30/lnspector-Team")
@@ -82,6 +83,7 @@ CREATE TABLE IF NOT EXISTS users (
  discord_username TEXT,
  discord_server_name TEXT,
  discord_avatar TEXT,
+ is_addons INTEGER NOT NULL DEFAULT 0,
  has_password INTEGER NOT NULL DEFAULT 1,
  created_at TEXT NOT NULL
 );
@@ -371,6 +373,8 @@ def init_db():
             con.execute("ALTER TABLE users ADD COLUMN discord_server_name TEXT")
         if "discord_avatar" not in user_columns:
             con.execute("ALTER TABLE users ADD COLUMN discord_avatar TEXT")
+        if "is_addons" not in user_columns:
+            con.execute("ALTER TABLE users ADD COLUMN is_addons INTEGER NOT NULL DEFAULT 0")
         if "has_password" not in user_columns:
             con.execute("ALTER TABLE users ADD COLUMN has_password INTEGER NOT NULL DEFAULT 1")
         con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_discord_id_unique ON users(discord_id)")
@@ -684,8 +688,11 @@ def current_user():
 def login_required(fn):
     @wraps(fn)
     def wrapped(*args, **kwargs):
-        if not current_user():
+        user = current_user()
+        if not user:
             return redirect(url_for("login", next=request.path))
+        if user["is_addons"] and fn.__name__ not in ("home", "addons_studio", "addons_export", "logout"):
+            abort(403)
         return fn(*args, **kwargs)
     return wrapped
 
@@ -705,7 +712,7 @@ BASE = """
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>3EN INSPECT</title><link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <style>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');:root{color-scheme:dark;--red:#ff304f;--muted:#9ca3b5}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 0%,#30101d,transparent 38%),radial-gradient(ellipse at 100% 20%,#151d38,transparent 34%),#08090e;color:#f5f6fb;font:14px Inter,Segoe UI,Tahoma,Arial,sans-serif;direction:rtl;text-align:right}.brand-logo{width:34px;height:34px;object-fit:contain;vertical-align:middle;margin-inline-end:10px;border-radius:9px;box-shadow:0 0 18px #ff304f22}header{position:sticky;top:0;z-index:5;padding:18px 4vw;background:rgba(8,9,14,.9);backdrop-filter:blur(16px);border-bottom:1px solid #49202b;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}h1{margin:0;color:#fff;font-size:20px;font-weight:900;letter-spacing:1.5px}h1:before{content:'◈';color:var(--red);margin-right:10px}small,.muted{color:var(--muted)}.wrap{max-width:1240px;margin:30px auto;padding:0 20px}nav{display:flex;gap:6px;flex-wrap:wrap}nav a,.btn{color:#fff;text-decoration:none;background:linear-gradient(135deg,#b71f3b,#6e1427);border:1px solid #ffffff19;border-radius:10px;padding:10px 14px;display:inline-block;margin:3px;cursor:pointer;font:600 12px Inter,Arial;transition:.15s}nav a:hover,.btn:hover{filter:brightness(1.2);transform:translateY(-1px)}.card{background:linear-gradient(145deg,#181a24f5,#0d0e15f5);border:1px solid #ffffff12;border-radius:18px;padding:22px;margin:14px 0;overflow:auto;box-shadow:0 12px 36px #0003}h2{margin:0 0 14px;font-size:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.metric{font-size:32px;color:#ff4965;font-weight:900;margin:8px 0}input,select,textarea{background:#0b0c12;border:1px solid #343746;color:#fff;border-radius:10px;padding:12px;margin:6px 0;width:100%;outline:none}input:focus,select:focus,textarea:focus{border-color:#ff4965;box-shadow:0 0 0 3px #ff49651f}label{display:block;color:#c0c4d2;margin-top:10px}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:right;padding:13px;border-bottom:1px solid #ffffff12;vertical-align:top}th{color:#ff7084;font-size:11px;text-transform:uppercase;letter-spacing:.7px}.notice{padding:13px 16px;background:#9d163033;border:1px solid #ff49652e;border-radius:12px;margin:12px 0}.danger{color:#ff727c}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0c12;padding:16px;border-radius:12px;border:1px solid #ffffff12}a{color:#ff8091}@media(max-width:650px){header{padding:16px}.wrap{padding:0 12px;margin:18px auto}.card{padding:16px}h1{font-size:16px}}</style><style>body{background:#07080d;background-image:radial-gradient(ellipse at 12% -10%,#35101d 0,transparent 42%),radial-gradient(ellipse at 95% 8%,#171326 0,transparent 35%);letter-spacing:.1px}header{padding:16px clamp(16px,4vw,56px);border-bottom:1px solid #ffffff12;background:rgba(7,8,13,.88)}h1{font-size:18px;letter-spacing:2px}h1:before{content:'◉';display:inline-grid;place-items:center;width:31px;height:31px;margin-right:11px;border-radius:50%;border:2px solid #ff3656;color:#ff3656;font-size:18px;box-shadow:0 0 18px #ff304f25}.wrap{max-width:1440px;margin:26px auto;padding:0 26px}nav a{background:#11131c;border:1px solid #ffffff12;color:#c9cbd5;border-radius:9px;padding:10px 13px}nav a:hover{background:#27121a;border-color:#612236;color:#fff}.language-toggle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:3px 0;padding:10px 15px;min-height:40px;border:1px solid #743044;border-radius:10px;background:linear-gradient(135deg,#24131b,#11131c);color:#fff;font:700 12px Inter,Arial;letter-spacing:.2px;cursor:pointer;transition:.18s;box-shadow:0 5px 18px #0003}.language-toggle:hover{border-color:#ff4965;background:linear-gradient(135deg,#351522,#171923);transform:translateY(-1px)}.language-icon{display:grid;place-items:center;width:21px;height:21px;border-radius:6px;background:#ff304f20;color:#ff8295;font-size:13px;font-weight:900}@media(max-width:720px){header{align-items:flex-start}header>div{flex:1 1 100%}header nav{order:3;width:100%}.language-toggle{order:2;position:absolute;top:13px;right:14px;padding:8px 11px;min-height:36px}body[dir="ltr"] .language-toggle{right:14px;left:auto}}.card{background:linear-gradient(145deg,rgba(21,23,33,.96),rgba(12,13,19,.98));border:1px solid #ffffff10;border-radius:17px;padding:24px;box-shadow:0 16px 45px #0002}.metric{color:#ff536d;font-size:35px;letter-spacing:-1px}.grid{gap:16px}.grid>.card{position:relative;min-height:124px}.grid>.card:after{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:#ff304f}h2{font-size:19px;letter-spacing:-.3px}label{font-size:12px;font-weight:600}input,select,textarea{background:#090a10;border-color:#292c38}input:focus,select:focus,textarea:focus{border-color:#a52b43;box-shadow:0 0 0 3px #ff496511}.btn{background:linear-gradient(135deg,#d42b49,#7b172d);border-radius:9px;padding:11px 15px;box-shadow:0 5px 18px #ff304f10}.btn:hover{box-shadow:0 7px 22px #ff304f20}table{border-collapse:separate;border-spacing:0;width:100%;min-width:620px}th{background:#14151e;color:#ff8192;font-size:10px}td{color:#d4d6e0;font-size:12px}tr:hover td{background:#ffffff04}.notice{background:#24111a;border-color:#542033;color:#f5dbe1}.danger{color:#ff7688}pre{color:#d8dbe6;line-height:1.65}.login-shell{max-width:1040px;margin:6vh auto;display:grid;grid-template-columns:1.1fr .9fr;overflow:hidden;border:1px solid #ffffff14;border-radius:24px;background:#0d0e15;box-shadow:0 25px 90px #0008}.login-hero{padding:42px;background:radial-gradient(ellipse at 5% 0%,#461423,transparent 65%),#10111a;display:flex;flex-direction:column;justify-content:space-between;min-height:420px}.login-form{padding:40px 36px}.eyebrow{color:#ff7187;font-size:11px;font-weight:800;letter-spacing:2px}.hero-mark{font-size:64px;font-weight:900;letter-spacing:-5px;color:#fff}.hero-mark span{color:#ff3656}.login-form h2{font-size:26px;margin:8px 0}.login-form .btn{width:100%;margin:18px 0 0;padding:13px}.status-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff14;background:#161822;padding:9px 12px;border-radius:99px;color:#b9bdcb;font-size:11px;width:max-content}.status-pill i{width:7px;height:7px;border-radius:50%;background:#ff526c;display:inline-block}@media(max-width:720px){.login-shell{grid-template-columns:1fr;margin:18px}.login-hero{min-height:220px;padding:26px}.login-form{padding:26px}.hero-mark{font-size:48px}.wrap{padding:0 14px;margin:20px auto}.card{padding:17px}}</style><header><div><h1><img class="brand-logo" src="/static/favicon.svg" alt="3EN Inspect Team">3EN INSPECT</h1><small>منصة الجلسات والتقارير</small></div>
-<nav>{% if user %}<a href="{{ url_for('home') }}">الرئيسية</a>{% if user['role']=='owner' or user['can_view'] %}<a href="{{ url_for('reports') }}">التقارير</a>{% endif %}{% if user['role'] in ('owner','deputy') %}<a href="{{ url_for('discord_test') }}">اختبار Discord</a>{% endif %}{% if user['role'] in ('owner','deputy','inspector') %}<a href="{{ url_for('sessions_page') }}">الجلسات</a>{% endif %}{% if user['role'] in ('owner','deputy') %}<a href="{{ url_for('users_page') }}">الموظفون والحسابات</a>{% endif %}{% if user['role']=='owner' %}<a href="{{ url_for('audit_page') }}">سجل الأحداث</a>{% endif %}<a href="{{ url_for('logout') }}">تسجيل الخروج</a>{% endif %}</nav><button id="language-toggle" class="language-toggle" type="button" aria-label="Switch language" title="Switch language"><span class="language-icon">文</span><span id="language-label">English</span></button></header>
+<nav>{% if user %}{% if user['is_addons'] %}<a href="{{ url_for('addons_studio') }}">3EN ADDONS</a>{% else %}<a href="{{ url_for('home') }}">الرئيسية</a>{% if user['role']=='owner' or user['can_view'] %}<a href="{{ url_for('reports') }}">التقارير</a>{% endif %}{% if user['role'] in ('owner','deputy') %}<a href="{{ url_for('discord_test') }}">اختبار Discord</a>{% endif %}{% if user['role'] in ('owner','deputy','inspector') %}<a href="{{ url_for('sessions_page') }}">الجلسات</a>{% endif %}{% if user['role'] in ('owner','deputy') %}<a href="{{ url_for('users_page') }}">الموظفون والحسابات</a>{% endif %}{% if user['role']=='owner' %}<a href="{{ url_for('audit_page') }}">سجل الأحداث</a>{% endif %}{% endif %}<a href="{{ url_for('logout') }}">تسجيل الخروج</a>{% endif %}</nav><button id="language-toggle" class="language-toggle" type="button" aria-label="Switch language" title="Switch language"><span class="language-icon">文</span><span id="language-label">English</span></button></header>
 
 
 <script>
@@ -879,8 +886,10 @@ def discord_callback():
         return redirect(url_for("login"))
 
     roles = member.get("roles", []) if isinstance(member, dict) else []
-    if DISCORD_ALLOWED_ROLE_ID not in roles:
-        flash("غير مسموح لك بالدخول: لا تملك الرتبة المطلوبة في سيرفر Inspect.")
+    has_addons_role = DISCORD_ADDONS_ROLE_ID in roles
+    has_inspect_role = DISCORD_ALLOWED_ROLE_ID in roles
+    if not (has_addons_role or has_inspect_role):
+        flash("غير مسموح لك بالدخول: تحتاج رتبة Inspect أو ADDONS في سيرفر Discord.")
         return redirect(url_for("login"))
 
     discord_id = str(profile.get("id", "")).strip()
@@ -913,12 +922,12 @@ def discord_callback():
         user = con.execute("SELECT * FROM users WHERE discord_id=?", (discord_id,)).fetchone()
         if not user:
             base_name = "discord_" + discord_id
-            con.execute("INSERT INTO users(username,password_hash,role,can_view,can_ingest,discord_id,discord_username,discord_server_name,discord_avatar,has_password,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                        (base_name, generate_password_hash(secrets.token_urlsafe(48)), "inspector", 1, 0, discord_id, discord_username, server_display_name, avatar_url, 0, "Discord OAuth", now()))
+            con.execute("INSERT INTO users(username,password_hash,role,can_view,can_ingest,discord_id,discord_username,discord_server_name,discord_avatar,is_addons,has_password,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (base_name, generate_password_hash(secrets.token_urlsafe(48)), "inspector", 1, 0, discord_id, discord_username, server_display_name, avatar_url, int(has_addons_role), 0, "Discord OAuth", now()))
             user = con.execute("SELECT * FROM users WHERE discord_id=?", (discord_id,)).fetchone()
             created_account = True
         else:
-            con.execute("UPDATE users SET discord_username=?,discord_server_name=?,discord_avatar=? WHERE id=?", (discord_username, server_display_name, avatar_url, user["id"]))
+            con.execute("UPDATE users SET discord_username=?,discord_server_name=?,discord_avatar=?,is_addons=? WHERE id=?", (discord_username, server_display_name, avatar_url, int(has_addons_role), user["id"]))
             user = con.execute("SELECT * FROM users WHERE id=?", (user["id"],)).fetchone()
     if created_account:
         log_action(user["username"], "created account after Discord guild-role verification")
@@ -1038,6 +1047,8 @@ def discord_test():
 @login_required
 def home():
     user = current_user()
+    if user["is_addons"]:
+        return redirect(url_for("addons_studio"))
     can_see_reports = user["role"] == "owner"
     with db() as con:
         total_sessions = con.execute("SELECT COUNT(*) n FROM inspection_sessions").fetchone()["n"]
@@ -1061,6 +1072,61 @@ def home():
     {% if can_see_reports %}<div class="card"><h2>آخر التقارير</h2>{% if recent_reports %}<table><tr><th>رقم التقرير</th><th>الجلسة</th><th>الجهاز</th><th>وقت الاستلام — السعودية (UTC+3)</th><th>الملخص</th></tr>{% for r in recent_reports %}<tr><td><a class="btn" href="{{ url_for('report_detail', report_id=r['id']) }}">#{{ r['id'] }}</a></td><td>{{ r['session_id'] }}</td><td>{{ r['target_label'] or '—' }}</td><td>{{ r['computer_label'] }}</td><td>{{ r['created_at_display'] }}</td><td>{{ r['summary'] }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">لا توجد تقارير حتى الآن. أنشئ جلسة وشارك ملف الفحص بعد موافقة صاحب الجهاز.</p>{% endif %}</div>{% endif %}
     {% if recent_sessions %}<div class="card"><h2>آخر الجلسات</h2><table><tr><th>كود الجلسة</th><th>أنشأها</th><th>وقت الإنشاء — السعودية (UTC+3)</th><th>الانتهاء — السعودية (UTC+3)</th><th>الحالة</th></tr>{% for s in recent_sessions %}<tr><td>{% if s['report_id'] %}<a class="btn" href="{{ url_for('report_detail',report_id=s['report_id']) }}">{{ s['display_code'] }}</a>{% else %}<span title="لم يصل تقرير لهذه الجلسة بعد">{{ s['display_code'] }}</span>{% endif %}</td><td><strong>{{ s['creator_name'] or s['created_by'] }}</strong>{% if s['creator_username'] %}<br><small class="muted">@{{ s['creator_username'] }}</small>{% endif %}</td><td>{{ s['created_at_display'] }}</td><td>{{ s['expires_at_display'] }}</td><td>{% if s['status']=='open' %}<span style="color:#ffb454">بانتظار التقرير</span>{% elif s['status']=='used' %}<span style="color:#62d6a7">مكتملة</span>{% else %}<span class="danger">{{ s['status'] }}</span>{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}""", total_sessions=total_sessions, pending_sessions=pending_sessions, completed_reports=completed_reports, recent_reports=recent_reports, recent_sessions=recent_sessions, staff_count=staff_count, can_see_reports=can_see_reports)
  
+
+@app.route("/addons")
+@login_required
+def addons_studio():
+    if not current_user()["is_addons"]:
+        abort(403)
+    return page("""<style>.atabs{display:flex;gap:8px;flex-wrap:wrap}.atabs button{padding:12px;background:#171923;color:white;border:1px solid #444;border-radius:9px}.apanel{display:none}.apanel.active{display:block}.apreview{min-height:210px;background:#050505;border:1px dashed #555;border-radius:12px;display:grid;place-items:center;padding:12px}.apreview img{max-width:100%;max-height:320px;object-fit:contain}</style>
+<div class="card"><div class="eyebrow">EXCLUSIVE DISCORD ROLE</div><h2>3EN ADDONS</h2><p class="muted">استوديو إضافات GTA V — SKY MOD · WEAPON SKIN · SOUND MOD</p></div>
+<div class="atabs"><button data-tab="sky">SKY MOD</button><button data-tab="weapon">WEAPON SKIN</button><button data-tab="sound">SOUND MOD</button></div>
+<section class="card apanel active" id="sky"><h2>SKY MOD</h2><label>ارفع صورة السماء أو الخلفية</label><input id="skyfile" type="file" accept="image/*"><label>كلمة اختيارية تتكرر داخل الصورة</label><input id="skyword" maxlength="32" placeholder="BEV"><div class="apreview"><canvas id="skycanvas" width="1280" height="720" style="width:100%;max-width:900px"></canvas></div><button class="btn" id="skyout">تنزيل معاينة PNG</button></section>
+<section class="card apanel" id="weapon"><h2>WEAPON SKIN</h2><label>صورة التصميم</label><input id="weaponfile" type="file" accept="image/*"><label>اختيار السلاح</label><select id="weaponname"><option>Heavy Sniper Mk II</option><option>Combat MG Mk II</option><option>Special Carbine Mk II</option><option>Assault Rifle Mk II</option><option>Pistol Mk II</option><option>SMG Mk II</option><option>Pump Shotgun Mk II</option><option>Marksman Rifle Mk II</option></select><label>لون السكن</label><input id="weaponcolor" type="color" value="#080808"><div class="apreview" id="weaponpreview">ارفع صورة لمعاينة التصميم</div></section>
+<section class="card apanel" id="sound"><h2>SOUND MOD</h2><label>صوت الطلقات</label><input id="shot" type="file" accept="audio/*"><audio id="shotplayer" controls style="width:100%"></audio><label>صوت القتل</label><input id="kill" type="file" accept="audio/*"><audio id="killplayer" controls style="width:100%"></audio></section>
+<section class="card"><h2>تنزيل حزمة المصدر</h2><p class="muted">الحزمة تجمع الملفات الأصلية والإعدادات. ليست مود GTA جاهزًا للتركيب؛ تحويلها لملفات اللعبة يحتاج معالجة متخصصة.</p><button class="btn" id="pack">إنشاء ZIP</button><p id="msg" class="muted"></p></section>
+<script>
+(()=>{const $=id=>document.getElementById(id);document.querySelectorAll('.atabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.atabs button').forEach(x=>x.style.borderColor=x===b?'#f45':'#444');document.querySelectorAll('.apanel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));});
+const c=$('skycanvas'),ctx=c.getContext('2d');let sf=null,wf=null;
+function sky(){ctx.fillStyle='#050505';ctx.fillRect(0,0,c.width,c.height);if(sf){const im=new Image();im.onload=()=>{ctx.drawImage(im,0,0,c.width,c.height);stamp()};im.src=URL.createObjectURL(sf)}else stamp()}
+function stamp(){let t=$('skyword').value.trim();if(!t)return;ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='bold 36px Arial';ctx.textAlign='center';for(let y=55;y<720;y+=115)for(let x=70+(y%2)*45;x<1280;x+=190)ctx.fillText(t,x,y)}
+$('skyfile').onchange=e=>{sf=e.target.files[0];sky()};$('skyword').oninput=sky;sky();
+$('skyout').onclick=()=>{let a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='3EN-SKY-preview.png';a.click()};
+function weapon(){let p=$('weaponpreview');p.innerHTML='';if(!wf){p.textContent='ارفع صورة لمعاينة التصميم';return}let im=document.createElement('img');im.src=URL.createObjectURL(wf);im.style.filter='brightness(.42) contrast(1.3)';p.append(im);let t=document.createElement('small');t.textContent=$('weaponname').value+' · '+$('weaponcolor').value;p.append(t)}
+$('weaponfile').onchange=e=>{wf=e.target.files[0];weapon()};$('weaponname').onchange=weapon;$('weaponcolor').oninput=weapon;
+[['shot','shotplayer'],['kill','killplayer']].forEach(([i,p])=>$(i).onchange=e=>$(p).src=e.target.files[0]?URL.createObjectURL(e.target.files[0]):'');
+$('pack').onclick=async()=>{let d=new FormData();d.append('sky_word',$('skyword').value);d.append('weapon_name',$('weaponname').value);d.append('weapon_color',$('weaponcolor').value);if(sf)d.append('sky_image',sf);if(wf)d.append('weapon_image',wf);for(let [i,k] of [['shot','shot_sound'],['kill','kill_sound']])if($(i).files[0])d.append(k,$(i).files[0]);$('msg').textContent='جارٍ تجهيز ZIP…';try{let r=await fetch('/addons/export',{method:'POST',body:d});if(!r.ok)throw Error(await r.text());let u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='3EN-ADDONS-SOURCE-PACK.zip';a.click();URL.revokeObjectURL(u);$('msg').textContent='تم تنزيل حزمة المصدر.'}catch(e){$('msg').textContent='فشل التصدير: '+e.message}}
+})();
+</script>""")
+
+@app.post("/addons/export")
+@login_required
+def addons_export():
+    if not current_user()["is_addons"]:
+        abort(403)
+    from io import BytesIO
+    import zipfile
+    allowed={"sky_image":{"png","jpg","jpeg","webp"},"weapon_image":{"png","jpg","jpeg","webp"},"shot_sound":{"wav","mp3","ogg","m4a","flac"},"kill_sound":{"wav","mp3","ogg","m4a","flac"}}
+    if request.content_length and request.content_length>30*1024*1024: abort(413)
+    manifest={"format":"3EN ADDONS source pack v1","created_at":now(),"sky_word":str(request.form.get("sky_word",""))[:32],"weapon_name":str(request.form.get("weapon_name",""))[:80],"weapon_color":str(request.form.get("weapon_color","#080808"))[:20],"files":[]}
+    out=BytesIO()
+    with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
+        for field,exts in allowed.items():
+            f=request.files.get(field)
+            if not f or not f.filename: continue
+            name=Path(f.filename).name;ext=name.rsplit(".",1)[-1].lower() if "." in name else ""
+            if ext not in exts: abort(415)
+            data=f.read(12*1024*1024+1)
+            if not data or len(data)>12*1024*1024: abort(413)
+            safe=re.sub(r"[^A-Za-z0-9._-]","_",name)[:100]
+            z.writestr("assets/"+field+"_"+safe,data);manifest["files"].append({"type":field,"name":safe,"size":len(data)})
+        z.writestr("manifest.json",json.dumps(manifest,ensure_ascii=False,indent=2))
+        z.writestr("README.txt","Source assets only. Not a ready-to-install GTA V/FiveM mod; convert and validate using the proper game mod tools.\\n")
+    out.seek(0)
+    log_action(current_user()["username"],"exported 3EN ADDONS source pack")
+    from flask import send_file
+    return send_file(out,mimetype="application/zip",as_attachment=True,download_name="3EN-ADDONS-SOURCE-PACK.zip")
+
 @app.route("/sessions", methods=["GET", "POST"])
 @login_required
 def sessions_page():
