@@ -597,12 +597,11 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
         doc.build(story, onFirstPage=draw_discord_pdf_footer, onLaterPages=draw_discord_pdf_footer)
         pdf_data = pdf_buffer.getvalue()
         screenshot_data = None
-        boundary = '----3eNReport' + str(report_id)
-        body = (('--' + boundary + '\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n').encode()
+        boundary = '----3eNReport' + str(report_id)        body = (('--' + boundary + '\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n').encode()
             + json.dumps(message, ensure_ascii=False).encode('utf-8') + b'\r\n'
             + ('--' + boundary + '\r\nContent-Disposition: form-data; name="files[0]"; filename="3eN-Report-' + str(report_id) + '.pdf"\r\nContent-Type: application/pdf\r\n\r\n').encode()
             + pdf_data + b'\r\n')
-        body += ('--' + boundary + '--\r\n').encode()        req = urllib.request.Request(webhook, data=body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary, 'Accept': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/dlta30/lnspector-Team, 1.0)'}, method='POST')
+        body += ('--' + boundary + '--\r\n').encode()\n        req = urllib.request.Request(webhook, data=body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary, 'Accept': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/dlta30/lnspector-Team, 1.0)'}, method='POST')
     except Exception as exc:
         # Strict all-or-nothing: never send a partial embed if the PDF could not be built.
         print('Discord PDF creation failed; nothing was sent:', type(exc).__name__, str(exc)[:240])
@@ -1197,8 +1196,7 @@ const state=document.getElementById('build-state');
 async function checkBuild(){try{const r=await fetch('{{ url_for("session_build_status",code=code) }}',{cache:'no-store'});const d=await r.json();state.textContent=d.message||({'ready':'اكتمل تجهيز البرنامج.','building':'يتم تجهيز البرنامج…','failed':'فشل البناء.','needs_setup':'إعدادات البناء غير مكتملة.'}[d.state]||'جارٍ التجهيز…');if(['failed','needs_setup','missing','api_error'].includes(d.state))return;}catch(e){state.textContent='تعذر التحقق من البناء؛ أعد المحاولة.';return;}setTimeout(checkBuild,10000)}checkBuild();
 </script>""", code=code, target_label=target_label, creator_name=(user["discord_server_name"] or user["discord_username"] or user["username"]), creator_username=user["discord_username"], share_url=share_url, build_message=("بدأنا تجهيز البرنامج المخصص." if build_started else build_message))
     with db() as con:
-        rows = [dict(row) for row in con.execute("SELECT s.display_code,s.target_label,s.target_nickname,s.target_username,COALESCE(u.discord_server_name,u.discord_username,s.created_by) AS creator_name,u.discord_username AS creator_username,s.created_at,s.expires_at,s.used_at,s.downloaded_at,s.status,(SELECT MAX(r.id) FROM reports r WHERE r.session_id=s.display_code) AS report_id FROM inspection_sessions s LEFT JOIN users u ON u.username=s.created_by OR u.discord_username=s.created_by ORDER BY s.id DESC LIMIT 100").fetchall()]
-    for row in rows:
+        rows = [dict(row) for row in con.execute("SELECT s.display_code,s.target_label,s.target_nickname,s.target_username,COALESCE(u.discord_server_name,u.discord_username,s.created_by) AS creator_name,u.discord_username AS creator_username,s.created_at,s.expires_at,s.used_at,s.downloaded_at,s.status,(SELECT MAX(r.id) FROM reports r WHERE r.session_id=s.display_code) AS report_id FROM inspection_sessions s LEFT JOIN users u ON u.username=s.created_by OR u.discord_username=s.created_by ORDER BY s.id DESC LIMIT 100").fetchall()]    for row in rows:
         for field in ("created_at", "expires_at", "downloaded_at", "used_at"):
             row[field + "_display"] = format_saudi_time(row.get(field)) if row.get(field) else "—"
     return page("""<div class="card"><h2>جلسات الفحص</h2><p class="muted">أنشئ كوداً مؤقتاً لفحص بموافقة صاحب الجهاز. يلزم أخذ موافقة صاحب الجهاز قبل التشغيل.</p><form method="post"><label>Discord User ID للشخص المراد فحصه</label><input name="target_discord_id" inputmode="numeric" pattern="[0-9]{17,20}" minlength="17" maxlength="20" required placeholder="الصق Copy User ID هنا"><label>Server Nickname</label><input name="target_nickname" maxlength="120" required placeholder="اسم الشخص داخل السيرفر"><label>Discord Username</label><input name="target_username" maxlength="120" required placeholder="مثال: username"><small class="muted">أدخل الاسمين كما يظهران في Discord؛ لا يلزم وجود بوت.</small><button class="btn">إنشاء جلسة وملف فحص</button></form></div><div class="card"><table><tr><th>الكود</th><th>Server Nickname</th><th>Discord Username</th><th>أنشأها</th><th>الإنشاء — السعودية (UTC+3)</th><th>ينتهي — السعودية (UTC+3)</th><th>تحميل الملف — السعودية (UTC+3)</th><th>استلام التقرير — السعودية (UTC+3)</th><th>الحالة</th></tr>{% for r in rows %}<tr><td>{% if r['report_id'] %}<a class="btn" href="{{ url_for('report_detail',report_id=r['report_id']) }}">{{ r['display_code'] }}</a>{% else %}<span title="لم يصل تقرير لهذه الجلسة بعد">{{ r['display_code'] }}</span>{% endif %}</td><td>{{ r['target_nickname'] or r['target_label'] }}</td><td>@{{ r['target_username'] or '—' }}</td><td><strong>{{ r['creator_name'] or r['created_by'] }}</strong>{% if r['creator_username'] %}<br><small class="muted">@{{ r['creator_username'] }}</small>{% endif %}</td><td>{{ r['created_at_display'] }}</td><td>{{ r['expires_at_display'] }}</td><td>{{ r['downloaded_at_display'] }}</td><td>{{ r['used_at_display'] }}</td><td>{{ r['status'] }}</td></tr>{% endfor %}</table></div>""", rows=rows)
@@ -1285,7 +1283,7 @@ def session_build_status(code):
         row = con.execute("SELECT created_at FROM inspection_sessions WHERE display_code=?", (code,)).fetchone()
     if not row: return {"state":"missing"}, 404
     if not GITHUB_ACTIONS_TOKEN: return {"state":"needs_setup","message":"اضبط GITHUB_ACTIONS_TOKEN في Render."}
-    try:        created_raw = row["created_at"]
+    try:\n        created_raw = row["created_at"]
         created = datetime.fromisoformat(str(created_raw).replace("Z","+00:00"))
         if created.tzinfo is None:
             created = created.replace(tzinfo=timezone.utc)
@@ -1797,8 +1795,7 @@ def report_detail(report_id):
       .forensic-main .card{background:#0d1110;border-color:#ffffff12}
       .forensic-main .report-metric{background:#101614;border-radius:10px}
       .forensic-main .process-embed{background:#101513;border-radius:9px;margin:8px 0;box-shadow:none}
-      .forensic-main .process-embed-head{background:#141b18}
-      .forensic-main .process-embed.flagged{border-left:2px solid #e9a23b}
+      .forensic-main .process-embed-head{background:#141b18}      .forensic-main .process-embed.flagged{border-left:2px solid #e9a23b}
       @media(max-width:850px){.forensic-layout{grid-template-columns:1fr}.forensic-sidebar{position:relative;min-height:0}.forensic-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.forensic-main{min-width:0}}
       .report-hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(22px,4vw,38px);border-radius:22px;background:radial-gradient(ellipse at 95% 0%,#7f1d3b55,transparent 42%),linear-gradient(135deg,#17131f 0%,#10121c 55%,#0c0e14 100%);border:1px solid #ff49652b;margin-bottom:20px;box-shadow:0 18px 55px #0005}
       .report-hero:after{content:"3eN";position:absolute;z-index:-1;left:18px;bottom:-35px;font-size:clamp(76px,14vw,150px);font-weight:900;letter-spacing:-8px;color:#ffffff06;direction:ltr}
@@ -1884,7 +1881,7 @@ def report_detail(report_id):
       </div>
       {% if screenshot_data_url %}
       <div class="card" id="desktop-screenshot">
-        <h2>Desktop Screenshot · صورة سطح المكتب</h2>        <p class="muted">تم التقاط الصورة بعد موافقة منفصلة، وعرضها للمعاينة، ثم تأكيد إرسالها.</p>
+        <h2>Desktop Screenshot · صورة سطح المكتب</h2>\n        <p class="muted">تم التقاط الصورة بعد موافقة منفصلة، وعرضها للمعاينة، ثم تأكيد إرسالها.</p>
         <img src="{{ screenshot_data_url }}" alt="Consented desktop screenshot" style="display:block;max-width:100%;height:auto;max-height:850px;margin:12px auto;border:1px solid #ffffff24;border-radius:12px">
         <p class="muted">وقت الالتقاط: {{ report_data.get('desktop_screenshot_captured_at') or 'غير متاح' }}</p>
       </div>
