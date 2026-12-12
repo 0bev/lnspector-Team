@@ -1081,16 +1081,19 @@ def addons_export():
         settings=json.loads(request.form.get("settings","{}"))
     except Exception:
         abort(400)
-    settings={k:settings.get(k) for k in ("text","sky_style","water_style","text_size","text_opacity")}
-    audio=request.files.get("ambient");audio_data=b"";audio_name=""
-    if audio and audio.filename:
-        audio_data=audio.read(12*1024*1024+1);audio_name=secure_filename(audio.filename)[:80] or "ambient-audio.bin"
-        if len(audio_data)>12*1024*1024 or not (audio.mimetype or "").startswith("audio/"): abort(413)
+    settings={k:settings.get(k) for k in ("description","text","sky_style","water_style","text_size","text_opacity")}
+    audio_files={}
+    for field,folder in (("ambient","ambient"),("ui_sound","ui-sounds")):
+        audio=request.files.get(field)
+        if audio and audio.filename:
+            data=audio.read(12*1024*1024+1);name=secure_filename(audio.filename)[:80] or "audio.bin"
+            if len(data)>12*1024*1024 or not (audio.mimetype or "").startswith("audio/"): abort(413)
+            audio_files[folder+"/"+name]=data
     archive=BytesIO()
     with ZipFile(archive,"w",ZIP_DEFLATED) as z:
         z.writestr("sky-preview.png",image_data);z.writestr("settings.json",json.dumps(settings,ensure_ascii=False,indent=2))
-        if audio_data:z.writestr("ambient/"+audio_name,audio_data)
-        z.writestr("README.txt","3EN ADDONS SOURCE PACK\nVisual PNG preview, settings and optional ambient audio.\nNot a ready-to-install GTA V mod.\n")
+        for name,data in audio_files.items():z.writestr(name,data)
+        z.writestr("README.txt","3EN ADDONS SOURCE PACK\nVisual PNG preview, settings, optional ambient audio and harmless UI sounds.\nNot a ready-to-install GTA V mod.\n")
     archive.seek(0)
     from flask import send_file
     log_action(user["username"],"exported safe addons source pack")
