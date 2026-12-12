@@ -1052,53 +1052,276 @@ def discord_test():
 @app.get("/addons")
 @login_required
 def addons_studio():
-    user=current_user()
-    if not user or not user["is_addons"]: abort(403)
+    user = current_user()
+    if not user or not user["is_addons"]:
+        abort(403)
     return page("""
-    <style>.addon{background:#11131b;border:1px solid #ffffff18;border-radius:16px;padding:20px;margin:14px 0}.addon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}#sky-preview{width:100%;max-height:440px;background:#090b12;border:1px solid #343746;border-radius:12px}</style>
-    <section class="addon" style="background:radial-gradient(ellipse at 90% 0%,#27324b,transparent 48%),#10131b"><div class="eyebrow">PRIVATE CREATOR WORKSPACE</div><h2 style="font-size:28px">3EN ADDONS STUDIO</h2><p class="muted">مساحة ADDONS مستقلة عن أدوات INSPECT.</p></section>
-    <div class="addon-grid">
-      <section class="addon"><div class="eyebrow">01 / SKY MOD</div><h2>تصميم السماء</h2><label>صورة الخلفية</label><input id="sky-file" type="file" accept="image/png,image/jpeg,image/webp"><label>وصف التصميم (اختياري)</label><textarea id="sky-description" maxlength="500" rows="3" placeholder="اكتب وصفًا مختصرًا للتصميم..."></textarea><label>كلمة تتكرر على الصورة (اختياري)</label><input id="sky-word" maxlength="24" placeholder="BEV"><label>حجم الكلمة</label><input id="sky-size" type="range" min="14" max="90" value="34"><label>الشفافية</label><input id="sky-opacity" type="range" min="10" max="100" value="55"></section>
-      <section class="addon"><div class="eyebrow">02 / ENVIRONMENT</div><h2>المؤثرات البيئية</h2><label>نمط السماء</label><select id="sky-style"><option value="clear">صافية</option><option value="sunset">غروب</option><option value="storm">غائمة</option><option value="night">ليلية</option></select><label>طابع الماء</label><select id="water-style"><option value="natural">طبيعي</option><option value="blue">أزرق</option><option value="dark">داكن</option></select><label>صوت بيئي (مطر / رياح / ماء)</label><input id="ambient-file" type="file" accept="audio/*"><audio id="ambient-player" controls style="width:100%;margin-top:10px"></audio><label>مؤثر واجهة (إشعار / نقرة)</label><input id="ui-file" type="file" accept="audio/*"><audio id="ui-player" controls style="width:100%;margin-top:10px"></audio></section>
-      <section class="addon"><div class="eyebrow">03 / FIVEM BOXES & PROPS</div><h2>تخصيص بوكسات فايف إم</h2><label>نوع البوكس</label><select id="box-style"><option value="crate">صندوق خشبي</option><option value="supply">صندوق إمدادات</option><option value="container">حاوية</option><option value="display">بوكس عرض</option></select><label>لون البوكس</label><input id="box-color" type="color" value="#b87942"><label>نمط السياج</label><select id="fence-style"><option value="metal">معدني</option><option value="mesh">شبكي</option><option value="wood">خشبي</option><option value="concrete">خرساني</option></select><label>لون السياج</label><input id="fence-color" type="color" value="#8993a4"><p class="muted">خيارات شكل ولون للبوكسات والأسوار والعناصر المحيطة بها.</p></section>
-    </div>
-    <section class="addon"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h2>Live Preview</h2><button class="btn" id="export-addon" type="button">تصدير Source Pack ZIP</button></div><canvas id="sky-preview" width="1280" height="720"></canvas><p id="addon-status" class="muted">ارفع صورة لبدء المعاينة. التصدير حزمة مصدرية وليس ملف GTA V جاهزًا للتثبيت.</p></section>
-    <script>(()=>{const $=id=>document.getElementById(id),c=$('sky-preview'),x=c.getContext('2d');let img=null;function draw(){x.fillStyle='#10131c';x.fillRect(0,0,c.width,c.height);if(img){let z=Math.max(c.width/img.width,c.height/img.height),w=img.width*z,h=img.height*z;x.drawImage(img,(c.width-w)/2,(c.height-h)/2,w,h)}else{let g=x.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#293c58');g.addColorStop(1,'#080b12');x.fillStyle=g;x.fillRect(0,0,c.width,c.height)}let desc=$('sky-description').value.trim();if(desc){x.save();x.fillStyle='#fff';x.globalAlpha=.92;x.font='22px Arial';x.textAlign='right';x.fillText(desc.slice(0,90),c.width-35,45);x.restore()}let t=$('sky-word').value.trim();if(t){let size=+$('sky-size').value;x.save();x.globalAlpha=+$('sky-opacity').value/100;x.fillStyle='#fff';x.font='800 '+size+'px Arial';x.textAlign='center';for(let y=70;y<760;y+=size*2.7)for(let a=60;a<1320;a+=Math.max(150,t.length*size*.85)){x.save();x.translate(a,y);x.rotate(-.18);x.fillText(t,0,0);x.restore()}x.restore()}const bc=$('box-color').value,fc=$('fence-color').value;x.save();x.globalAlpha=.96;x.fillStyle='#080b12';x.fillRect(28,500,1224,190);x.fillStyle='#fff';x.font='bold 20px Arial';x.textAlign='left';x.fillText('FIVEM BOXES & PROPS PREVIEW',52,532);x.strokeStyle=fc;x.lineWidth=8;for(let px=70;px<330;px+=48){x.beginPath();x.moveTo(px,570);x.lineTo(px,660);x.stroke()}x.beginPath();x.moveTo(65,590);x.lineTo(340,590);x.moveTo(65,635);x.lineTo(340,635);x.stroke();x.fillStyle=bc;x.fillRect(470,570,190,90);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(470,570,190,90);x.fillStyle='#fff';x.font='16px Arial';x.fillText($('fence-style').value.toUpperCase()+' FENCE',70,680);x.fillText($('box-style').value.toUpperCase()+' BOX',470,680);x.restore()}}$('sky-file').addEventListener('change',()=>{let f=$('sky-file').files[0];if(!f)return;let u=URL.createObjectURL(f),i=new Image();i.onload=()=>{img=i;draw();URL.revokeObjectURL(u)};i.src=u});['sky-word','sky-size','sky-opacity','sky-description','box-style','box-color','fence-style','fence-color'].forEach(id=>$(id).addEventListener('input',draw));['box-style','fence-style'].forEach(id=>$(id).addEventListener('change',draw));$('ambient-file').addEventListener('change',()=>{let f=$('ambient-file').files[0];if(f)$('ambient-player').src=URL.createObjectURL(f)});$('ui-file').addEventListener('change',()=>{let f=$('ui-file').files[0];if(f)$('ui-player').src=URL.createObjectURL(f)});$('export-addon').addEventListener('click',async()=>{let b=$('export-addon');b.disabled=true;try{let png=await new Promise(r=>c.toBlob(r,'image/png'));let d=new FormData();d.append('preview',png,'sky-preview.png');if($('ambient-file').files[0])d.append('ambient',$('ambient-file').files[0]);if($('ui-file').files[0])d.append('ui_sound',$('ui-file').files[0]);d.append('settings',JSON.stringify({description:$('sky-description').value,text:$('sky-word').value,sky_style:$('sky-style').value,water_style:$('water-style').value,text_size:+$('sky-size').value,text_opacity:+$('sky-opacity').value,box_style:$('box-style').value,box_color:$('box-color').value,fence_style:$('fence-style').value,fence_color:$('fence-color').value}));let res=await fetch('/addons/export',{method:'POST',body:d,credentials:'same-origin'});if(!res.ok)throw Error('HTTP '+res.status);let u=URL.createObjectURL(await res.blob()),a=document.createElement('a');a.href=u;a.download='3EN-ADDONS-SOURCE.zip';a.click();URL.revokeObjectURL(u);$('addon-status').textContent='تم تجهيز الحزمة.'}catch(e){$('addon-status').textContent='تعذر التصدير: '+e.message}finally{b.disabled=false}});draw()})();</script>
+    <style>
+      .studio-hero{padding:26px;border:1px solid #3d2537;border-radius:20px;background:radial-gradient(ellipse at 90% 0%,#51203988,transparent 48%),linear-gradient(135deg,#151722,#0c0d14);display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+      .studio-kicker{font-size:10px;letter-spacing:2px;color:#ff8197;font-weight:900}
+      .studio-title{font-size:30px;font-weight:900;margin:7px 0}
+      .studio-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+      .studio-tab{border:1px solid #303342;background:#11131c;color:#c7cad5;border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer}
+      .studio-tab[aria-selected="true"]{background:linear-gradient(135deg,#c72b4a,#70182e);border-color:#e84c68;color:white;box-shadow:0 8px 24px #c72b4a25}
+      .studio-panel{display:none}.studio-panel.active{display:block}
+      .studio-layout{display:grid;grid-template-columns:minmax(260px,.82fr) minmax(320px,1.18fr);gap:16px}
+      .studio-card{background:linear-gradient(145deg,#151722,#0d0f16);border:1px solid #ffffff13;border-radius:17px;padding:20px;min-width:0}
+      .studio-card h3{font-size:17px;margin:0 0 7px}.studio-card label{display:block;font-size:12px;font-weight:700;color:#c5c8d4;margin:14px 0 6px}
+      .studio-card input,.studio-card select,.studio-card textarea{width:100%;background:#090b12;border:1px solid #303342;color:#f5f6fb;border-radius:10px;padding:11px}
+      .studio-card input[type=color]{height:46px;padding:5px}.studio-card input[type=range]{padding:0;accent-color:#ef4765}
+      .studio-preview{width:100%;display:block;aspect-ratio:16/9;background:#080a10;border:1px solid #343746;border-radius:13px}
+      .studio-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.studio-btn{border:1px solid #ffffff1b;border-radius:10px;padding:11px 15px;background:linear-gradient(135deg,#d32d4b,#78182e);color:white;font-weight:800;cursor:pointer}.studio-btn.secondary{background:#171a25;border-color:#363949;color:#e3e5ec}.studio-btn:disabled{opacity:.55;cursor:wait}
+      .studio-hint{font-size:11px;color:#9ca3b5;line-height:1.7}.studio-status{margin-top:12px;padding:11px 13px;background:#111722;border:1px solid #293346;border-radius:10px;color:#cbd5e1;font-size:12px;min-height:40px}
+      .studio-export{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:16px;border:1px solid #383044;border-radius:14px;background:#11111a}
+      .studio-pill{display:inline-flex;border:1px solid #383b4b;border-radius:99px;padding:6px 10px;color:#c5c9d6;font-size:10px}
+      @media(max-width:760px){.studio-layout{grid-template-columns:1fr}.studio-title{font-size:24px}}
+    </style>
+    <section class="studio-hero">
+      <div><div class="studio-kicker">PRIVATE CREATOR WORKSPACE / 3EN</div><div class="studio-title">ADDONS STUDIO <span style="color:#ff4968">PRO</span></div><p class="muted" style="margin:0">كل أداة مستقلة بإعداداتها ومعاينتها وتصديرها الخاص.</p></div>
+      <div class="studio-pill">● WORKSPACE READY</div>
+    </section>
+    <nav class="studio-nav" aria-label="Addon sections">
+      <button class="studio-tab" data-tab="sky" aria-selected="true">01 · SKY MOD</button>
+      <button class="studio-tab" data-tab="environment" aria-selected="false">02 · ENVIRONMENT</button>
+      <button class="studio-tab" data-tab="boxes" aria-selected="false">03 · BOXES</button>
+      <button class="studio-tab" data-tab="fences" aria-selected="false">04 · FENCES</button>
+      <button class="studio-tab" data-tab="sounds" aria-selected="false">05 · SOUND</button>
+    </nav>
+    <section class="studio-panel active" id="panel-sky">
+      <div class="studio-layout">
+        <div class="studio-card"><div class="studio-kicker">01 / VISUAL DESIGN</div><h3>Sky Mod Designer</h3><p class="studio-hint">ارفع خلفية السماء، أضف وصفًا أو نصًا متكررًا، وشاهد النتيجة مباشرة.</p>
+          <label>صورة السماء</label><input id="sky-file" type="file" accept="image/png,image/jpeg,image/webp">
+          <label>وصف التصميم</label><textarea id="sky-description" rows="2" maxlength="300" placeholder="وصف اختياري للتصميم"></textarea>
+          <label>النص المتكرر</label><input id="sky-word" maxlength="24" placeholder="BEV">
+          <label>حجم النص <span id="sky-size-value">34</span></label><input id="sky-size" type="range" min="14" max="90" value="34">
+          <label>شفافية النص <span id="sky-opacity-value">55%</span></label><input id="sky-opacity" type="range" min="10" max="100" value="55">
+          <div class="studio-actions"><button class="studio-btn" data-export="sky">تصدير SKY فقط</button></div>
+        </div>
+        <div class="studio-card"><h3>معاينة السماء</h3><canvas class="studio-preview" id="sky-preview" width="1280" height="720"></canvas><div class="studio-status" id="sky-status">ارفع صورة أو عدّل النص لمشاهدة المعاينة.</div></div>
+      </div>
+    </section>
+    <section class="studio-panel" id="panel-environment">
+      <div class="studio-layout">
+        <div class="studio-card"><div class="studio-kicker">02 / WORLD ATMOSPHERE</div><h3>Environment Designer</h3><p class="studio-hint">اضبط طابع السماء والماء، وكل إعداد له ملف مستقل عند التصدير.</p>
+          <label>نمط السماء</label><select id="env-sky"><option value="clear">صافية</option><option value="sunset">غروب</option><option value="overcast">غائمة</option><option value="night">ليلية</option><option value="storm">عاصفة بصرية</option></select>
+          <label>طابع الماء</label><select id="env-water"><option value="natural">طبيعي</option><option value="blue">أزرق</option><option value="deep">أزرق عميق</option><option value="dark">داكن</option></select>
+          <label>شدة اللون</label><input id="env-intensity" type="range" min="10" max="100" value="70">
+          <div class="studio-actions"><button class="studio-btn" data-export="environment">تصدير ENVIRONMENT فقط</button></div>
+        </div>
+        <div class="studio-card"><h3>معاينة البيئة</h3><canvas class="studio-preview" id="environment-preview" width="1280" height="720"></canvas><div class="studio-status" id="environment-status">معاينة مرئية للإعدادات المختارة.</div></div>
+      </div>
+    </section>
+    <section class="studio-panel" id="panel-boxes">
+      <div class="studio-layout">
+        <div class="studio-card"><div class="studio-kicker">03 / FIVEM PROPS</div><h3>Box Customizer</h3><p class="studio-hint">إعدادات البوكس مستقلة عن الأسوار والبيئة.</p>
+          <label>نوع البوكس</label><select id="box-style"><option value="crate">صندوق خشبي</option><option value="supply">صندوق إمدادات</option><option value="container">حاوية</option><option value="display">بوكس عرض</option></select>
+          <label>اللون الأساسي</label><input id="box-color" type="color" value="#b87942">
+          <label>لون التفاصيل</label><input id="box-accent" type="color" value="#e5c08a">
+          <label>حجم المعاينة</label><input id="box-scale" type="range" min="60" max="120" value="100">
+          <div class="studio-actions"><button class="studio-btn" data-export="boxes">تصدير BOXES فقط</button></div>
+        </div>
+        <div class="studio-card"><h3>معاينة البوكس</h3><canvas class="studio-preview" id="boxes-preview" width="1280" height="720"></canvas><div class="studio-status" id="boxes-status">غيّر النوع أو الألوان لمعاينة البوكس.</div></div>
+      </div>
+    </section>
+    <section class="studio-panel" id="panel-fences">
+      <div class="studio-layout">
+        <div class="studio-card"><div class="studio-kicker">04 / FIVEM PROPS</div><h3>Fence Customizer</h3><p class="studio-hint">تحكم مستقل في نوع السياج ولونه وتفاصيله.</p>
+          <label>نوع السياج</label><select id="fence-style"><option value="metal">معدني</option><option value="mesh">شبكي</option><option value="wood">خشبي</option><option value="concrete">خرساني</option></select>
+          <label>اللون الأساسي</label><input id="fence-color" type="color" value="#8993a4">
+          <label>لون الحواف</label><input id="fence-accent" type="color" value="#d6d9e2">
+          <label>ارتفاع المعاينة</label><input id="fence-height" type="range" min="45" max="100" value="75">
+          <div class="studio-actions"><button class="studio-btn" data-export="fences">تصدير FENCES فقط</button></div>
+        </div>
+        <div class="studio-card"><h3>معاينة السياج</h3><canvas class="studio-preview" id="fences-preview" width="1280" height="720"></canvas><div class="studio-status" id="fences-status">غيّر النوع أو الألوان لمعاينة السياج.</div></div>
+      </div>
+    </section>
+    <section class="studio-panel" id="panel-sounds">
+      <div class="studio-layout">
+        <div class="studio-card"><div class="studio-kicker">05 / AUDIO DESIGN</div><h3>Sound Library</h3><p class="studio-hint">افصل الأصوات البيئية عن أصوات الواجهة. يمكنك تجربة كل ملف قبل التصدير.</p>
+          <label>صوت بيئي (مطر / رياح / ماء)</label><input id="ambient-file" type="file" accept="audio/*"><audio id="ambient-player" controls style="width:100%;margin-top:8px"></audio>
+          <label>صوت واجهة (نقرة / إشعار)</label><input id="ui-file" type="file" accept="audio/*"><audio id="ui-player" controls style="width:100%;margin-top:8px"></audio>
+          <div class="studio-actions"><button class="studio-btn" data-export="sounds">تصدير SOUND فقط</button></div>
+        </div>
+        <div class="studio-card"><h3>إدارة الملفات الصوتية</h3><div class="studio-status">كل صوت يحفظ في مجلده الخاص داخل الحزمة: audio/ambient و audio/ui.</div><p class="studio-hint">تأكد من امتلاكك حق استخدام الملفات الصوتية التي ترفعها.</p></div>
+      </div>
+    </section>
+    <section class="studio-export">
+      <div><b>FULL PROJECT EXPORT</b><div class="studio-hint">يجمع إعدادات جميع الأقسام والملفات المرفوعة في حزمة واحدة منظمة.</div></div>
+      <button class="studio-btn" id="export-all">تصدير المشروع كاملًا ZIP</button>
+    </section>
+    <div class="studio-status" id="global-status" role="status">اختر قسمًا وابدأ التخصيص. يمكنك تصدير القسم وحده أو المشروع كاملًا.</div>
+    <script>
+    (()=> {
+      const $=id=>document.getElementById(id);
+      const tabs=[...document.querySelectorAll('.studio-tab')];
+      tabs.forEach(btn=>btn.addEventListener('click',()=>{
+        tabs.forEach(b=>b.setAttribute('aria-selected',String(b===btn)));
+        document.querySelectorAll('.studio-panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+btn.dataset.tab));
+      }));
+      const configs={
+        sky:['sky-description','sky-word','sky-size','sky-opacity'],
+        environment:['env-sky','env-water','env-intensity'],
+        boxes:['box-style','box-color','box-accent','box-scale'],
+        fences:['fence-style','fence-color','fence-accent','fence-height'],
+        sounds:[]
+      };
+      const canvases={sky:$('sky-preview'),environment:$('environment-preview'),boxes:$('boxes-preview'),fences:$('fences-preview')};
+      let skyImage=null;
+      function value(id){return $(id).value}
+      function drawSky(){
+        const c=canvases.sky,x=c.getContext('2d'),w=c.width,h=c.height;
+        x.clearRect(0,0,w,h);x.fillStyle='#101522';x.fillRect(0,0,w,h);
+        if(skyImage){const z=Math.max(w/skyImage.width,h/skyImage.height),iw=skyImage.width*z,ih=skyImage.height*z;x.drawImage(skyImage,(w-iw)/2,(h-ih)/2,iw,ih)}
+        else{const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#3b587c');g.addColorStop(1,'#090d17');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#dce8ff';x.font='bold 42px Arial';x.textAlign='center';x.fillText('SKY MOD PREVIEW',w/2,h/2)}
+        const desc=value('sky-description').trim(),word=value('sky-word').trim(),size=+value('sky-size'),opacity=+value('sky-opacity')/100;
+        if(desc){x.save();x.globalAlpha=.95;x.fillStyle='#fff';x.font='24px Arial';x.textAlign='right';x.fillText(desc.slice(0,100),w-35,48);x.restore()}
+        if(word){x.save();x.globalAlpha=opacity;x.fillStyle='#fff';x.font='800 '+size+'px Arial';x.textAlign='center';for(let y=80;y<h+100;y+=size*2.7)for(let xx=80;xx<w+100;xx+=Math.max(180,word.length*size)){x.save();x.translate(xx,y);x.rotate(-.18);x.fillText(word,0,0);x.restore()}x.restore()}
+        $('sky-size-value').textContent=size;$('sky-opacity-value').textContent=Math.round(opacity*100)+'%';
+      }
+      function drawEnvironment(){
+        const c=canvases.environment,x=c.getContext('2d'),w=c.width,h=c.height,sky=value('env-sky'),water=value('env-water'),k=+value('env-intensity')/100;
+        const palettes={clear:['#72b9e8','#d9efff'],sunset:['#ef815d','#462c63'],overcast:['#66717e','#242d3c'],night:['#111b3b','#050914'],storm:['#394b60','#111925']};
+        const g=x.createLinearGradient(0,0,0,h*.75),p=palettes[sky]||palettes.clear;g.addColorStop(0,p[0]);g.addColorStop(1,p[1]);x.fillStyle=g;x.fillRect(0,0,w,h);
+        const waters={natural:'#397b91',blue:'#197ec4',deep:'#0c456d',dark:'#152b3b'};x.globalAlpha=k;x.fillStyle=waters[water]||waters.natural;x.fillRect(0,h*.68,w,h*.32);x.globalAlpha=1;
+        x.fillStyle='#ffffff';x.globalAlpha=.8;x.font='bold 32px Arial';x.textAlign='left';x.fillText('ENVIRONMENT / '+sky.toUpperCase(),38,55);x.globalAlpha=1;
+      }
+      function drawBoxes(){
+        const c=canvases.boxes,x=c.getContext('2d'),w=c.width,h=c.height,base=value('box-color'),accent=value('box-accent'),scale=+value('box-scale')/100,type=value('box-style');
+        x.fillStyle='#111723';x.fillRect(0,0,w,h);x.fillStyle='#202a38';x.fillRect(0,h*.73,w,h*.27);
+        const bw=310*scale,bh=210*scale,left=(w-bw)/2,top=h*.35;
+        x.fillStyle=base;x.fillRect(left,top,bw,bh);x.strokeStyle=accent;x.lineWidth=12;x.strokeRect(left+7,top+7,bw-14,bh-14);
+        x.lineWidth=7;x.beginPath();x.moveTo(left+bw*.33,top);x.lineTo(left+bw*.33,top+bh);x.moveTo(left+bw*.66,top);x.lineTo(left+bw*.66,top+bh);x.stroke();
+        x.fillStyle=accent;x.font='bold 27px Arial';x.textAlign='center';x.fillText(type.toUpperCase()+' BOX',w/2,h*.86);
+      }
+      function drawFences(){
+        const c=canvases.fences,x=c.getContext('2d'),w=c.width,h=c.height,base=value('fence-color'),accent=value('fence-accent'),height=+value('fence-height')/100,type=value('fence-style');
+        x.fillStyle='#111723';x.fillRect(0,0,w,h);x.fillStyle='#202a38';x.fillRect(0,h*.78,w,h*.22);
+        const y=h*(.78-height*.65);x.strokeStyle=base;x.lineWidth=17;x.lineCap='square';
+        for(let xx=80;xx<w-40;xx+=110){x.beginPath();x.moveTo(xx,y-22);x.lineTo(xx,h*.78);x.stroke()}
+        x.strokeStyle=accent;x.lineWidth=12;for(let yy=y;yy<h*.76;yy+=(h*.76-y)/3){x.beginPath();x.moveTo(55,yy);x.lineTo(w-55,yy);x.stroke()}
+        x.fillStyle='#fff';x.font='bold 27px Arial';x.textAlign='center';x.fillText(type.toUpperCase()+' FENCE',w/2,h*.9);
+      }
+      const redraw={sky:drawSky,environment:drawEnvironment,boxes:drawBoxes,fences:drawFences};
+      Object.entries(configs).forEach(([section,ids])=>ids.forEach(id=>$(id).addEventListener('input',()=>redraw[section]?.())));
+      $('sky-file').addEventListener('change',()=>{const f=$('sky-file').files[0];if(!f)return;const u=URL.createObjectURL(f),img=new Image();img.onload=()=>{skyImage=img;drawSky();URL.revokeObjectURL(u)};img.onerror=()=>{$('sky-status').textContent='تعذر قراءة الصورة.';URL.revokeObjectURL(u)};img.src=u});
+      [['ambient-file','ambient-player'],['ui-file','ui-player']].forEach(([input,player])=>$(input).addEventListener('change',()=>{const f=$(input).files[0];if(f)$(player).src=URL.createObjectURL(f)}));
+      function settingsFor(section){
+        const ids=section==='all'?Object.values(configs).flat():configs[section]||[];
+        const out={};ids.forEach(id=>{if(id)out[id.replaceAll('-','_')]=$(id).value});return out;
+      }
+      async function exportPack(section,button){
+        const status=$('global-status');button.disabled=true;button.textContent='جارٍ تجهيز الحزمة...';
+        try{
+          const data=new FormData();data.append('section',section);data.append('settings',JSON.stringify(settingsFor(section)));
+          if(section==='all'||section==='sky'){const png=await new Promise(resolve=>canvases.sky.toBlob(resolve,'image/png'));if(png)data.append('preview',png,'sky-preview.png');const f=$('sky-file').files[0];if(f)data.append('sky_image',f)}
+          if(section==='all'||section==='sounds'){const a=$('ambient-file').files[0],u=$('ui-file').files[0];if(a)data.append('ambient',a);if(u)data.append('ui_sound',u)}
+          const response=await fetch('/addons/export',{method:'POST',body:data,credentials:'same-origin'});
+          if(!response.ok)throw new Error('فشل التصدير ('+response.status+').');
+          const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
+          link.href=url;link.download='3EN-ADDONS-'+section.toUpperCase()+'.zip';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+          status.textContent='تم إنشاء ملف '+section.toUpperCase()+' ZIP وبدء تنزيله.';
+        }catch(error){status.textContent='تعذر التصدير: '+error.message}
+        finally{button.disabled=false;button.textContent=button.dataset.original||'تصدير'}
+      }
+      document.querySelectorAll('[data-export]').forEach(btn=>{btn.dataset.original=btn.textContent;btn.addEventListener('click',()=>exportPack(btn.dataset.export,btn))});
+      const all=$('export-all');all.dataset.original=all.textContent;all.addEventListener('click',()=>exportPack('all',all));
+      Object.values(redraw).forEach(fn=>fn());
+    })();
+    </script>
     """)
-
+    
 @app.post("/addons/export")
 @login_required
 def addons_export():
-    user=current_user()
-    if not user or not user["is_addons"]: abort(403)
+    user = current_user()
+    if not user or not user["is_addons"]:
+        abort(403)
     from io import BytesIO
-    from zipfile import ZipFile,ZIP_DEFLATED
+    from zipfile import ZipFile, ZIP_DEFLATED
     from werkzeug.utils import secure_filename
-    preview=request.files.get("preview")
-    if not preview or preview.mimetype!="image/png": abort(400)
-    image_data=preview.read(8*1024*1024+1)
-    if len(image_data)>8*1024*1024 or not image_data.startswith(b"\x89PNG\r\n\x1a\n"): abort(413)
-    try:
-        settings=json.loads(request.form.get("settings","{}"))
-    except Exception:
-        abort(400)
-    settings={k:settings.get(k) for k in ("description","text","sky_style","water_style","text_size","text_opacity","box_style","box_color","fence_style","fence_color")}
-    audio_files={}
-    for field,folder in (("ambient","ambient"),("ui_sound","ui-sounds")):
-        audio=request.files.get(field)
-        if audio and audio.filename:
-            data=audio.read(12*1024*1024+1);name=secure_filename(audio.filename)[:80] or "audio.bin"
-            if len(data)>12*1024*1024 or not (audio.mimetype or "").startswith("audio/"): abort(413)
-            audio_files[folder+"/"+name]=data
-    archive=BytesIO()
-    with ZipFile(archive,"w",ZIP_DEFLATED) as z:
-        z.writestr("sky-preview.png",image_data);z.writestr("settings.json",json.dumps(settings,ensure_ascii=False,indent=2))
-        for name,data in audio_files.items():z.writestr(name,data)
-        z.writestr("README.txt","3EN ADDONS SOURCE PACK\nVisual PNG preview, settings, optional ambient audio and harmless UI sounds.\nNot a ready-to-install GTA V mod.\n")
-    archive.seek(0)
     from flask import send_file
-    log_action(user["username"],"exported safe addons source pack")
-    return send_file(archive,mimetype="application/zip",as_attachment=True,download_name="3EN-ADDONS-SOURCE.zip")
+
+    section = (request.form.get("section") or "all").strip().lower()
+    allowed_sections = {"sky", "environment", "boxes", "fences", "sounds", "all"}
+    if section not in allowed_sections:
+        abort(400, "Unknown export section")
+    try:
+        raw_settings = json.loads(request.form.get("settings", "{}"))
+    except (TypeError, ValueError):
+        abort(400, "Invalid settings JSON")
+    if not isinstance(raw_settings, dict):
+        abort(400, "Settings must be an object")
+
+    allowed_keys = {
+        "sky": {"sky_description", "sky_word", "sky_size", "sky_opacity"},
+        "environment": {"env_sky", "env_water", "env_intensity"},
+        "boxes": {"box_style", "box_color", "box_accent", "box_scale"},
+        "fences": {"fence_style", "fence_color", "fence_accent", "fence_height"},
+        "sounds": set(),
+    }
+    selected = set().union(*(allowed_keys[k] for k in allowed_keys)) if section == "all" else allowed_keys.get(section, set())
+    settings = {key: str(value)[:500] for key, value in raw_settings.items() if key in selected}
+    files = {}
+
+    def read_upload(field, max_bytes, allowed_mimes):
+        upload = request.files.get(field)
+        if not upload or not upload.filename:
+            return None
+        mime = (upload.mimetype or "").lower()
+        if mime not in allowed_mimes:
+            abort(415, "Unsupported file type: " + field)
+        data = upload.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            abort(413, "File too large: " + field)
+        return (secure_filename(upload.filename)[:80] or (field + ".bin"), data)
+
+    if section in ("sky", "all"):
+        image = read_upload("sky_image", 8 * 1024 * 1024, {"image/png", "image/jpeg", "image/webp"})
+        if image:
+            files["sky/" + image[0]] = image[1]
+        preview = request.files.get("preview")
+        if preview:
+            if preview.mimetype != "image/png":
+                abort(415, "Preview must be PNG")
+            preview_data = preview.read(8 * 1024 * 1024 + 1)
+            if len(preview_data) > 8 * 1024 * 1024 or not preview_data.startswith(b"\x89PNG\r\n\x1a\n"):
+                abort(413, "Invalid or oversized preview")
+            files["sky/sky-preview.png"] = preview_data
+    if section in ("sounds", "all"):
+        for field, folder in (("ambient", "audio/ambient"), ("ui_sound", "audio/ui")):
+            audio = read_upload(field, 12 * 1024 * 1024, {
+                "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav",
+                "audio/ogg", "audio/webm", "audio/mp4", "audio/aac"
+            })
+            if audio:
+                files[folder + "/" + audio[0]] = audio[1]
+
+    archive = BytesIO()
+    with ZipFile(archive, "w", ZIP_DEFLATED) as bundle:
+        bundle.writestr("settings/" + section + ".json", json.dumps({
+            "project": "3EN ADDONS STUDIO",
+            "section": section,
+            "settings": settings,
+        }, ensure_ascii=False, indent=2))
+        for path, data in files.items():
+            bundle.writestr(path, data)
+        if section == "all":
+            bundle.writestr("README.txt",
+                "3EN ADDONS STUDIO - FULL SOURCE PACK\n"
+                "Contains section settings, optional uploaded sky image and preview, and optional audio files.\n"
+                "This is an organized configuration/source pack, not a ready-to-install GTA V/FiveM resource.\n"
+                "You must provide compatible game assets and implement the settings in your own resource.\n")
+        else:
+            bundle.writestr("README.txt",
+                "3EN ADDONS STUDIO - " + section.upper() + " EXPORT\n"
+                "Contains the selected section settings and any files uploaded for this section.\n"
+                "This is a source/configuration pack, not a ready-to-install GTA V/FiveM resource.\n")
+    archive.seek(0)
+    log_action(user["username"], "exported addons " + section + " source pack")
+    return send_file(
+        archive, mimetype="application/zip", as_attachment=True,
+        download_name="3EN-ADDONS-" + section.upper() + ".zip"
+    )
 
 @app.route("/")
 @login_required
