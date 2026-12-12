@@ -305,7 +305,8 @@ def init_db():
           role TEXT NOT NULL CHECK(role IN ('owner','deputy','team','inspector','viewer')),
           can_view INTEGER NOT NULL DEFAULT 1, can_ingest INTEGER NOT NULL DEFAULT 0,
           login_token TEXT, created_by TEXT, discord_id TEXT, discord_username TEXT, discord_server_name TEXT, discord_avatar TEXT,
-          has_password INTEGER NOT NULL DEFAULT 1, is_addons INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
+          has_password INTEGER NOT NULL DEFAULT 1, is_addons INTEGER NOT NULL DEFAULT 0,
+          is_inspect INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS inspection_sessions (
           id BIGSERIAL PRIMARY KEY, code_hash TEXT UNIQUE NOT NULL, display_code TEXT NOT NULL,
@@ -337,8 +338,11 @@ def init_db():
             con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_avatar TEXT")
             con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS has_password INTEGER NOT NULL DEFAULT 1")
             con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_addons INTEGER NOT NULL DEFAULT 0")
-            con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_inspect INTEGER NOT NULL DEFAULT 0")
-            con.execute("UPDATE users SET is_inspect=1 WHERE is_addons=0 AND discord_id IS NULL")
+            inspect_column = con.execute("SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='users' AND column_name='is_inspect'").fetchone()
+            if not inspect_column:
+                con.execute("ALTER TABLE users ADD COLUMN is_inspect INTEGER NOT NULL DEFAULT 0")
+                # Preserve access for legacy Inspect accounts while keeping Addons-only accounts isolated.
+                con.execute("UPDATE users SET is_inspect=CASE WHEN is_addons=1 THEN 0 ELSE 1 END")
             con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_discord_id_unique ON users(discord_id)")
             con.execute("UPDATE users SET role='inspector' WHERE role='team'")
             con.execute("ALTER TABLE inspection_sessions ADD COLUMN IF NOT EXISTS target_label TEXT NOT NULL DEFAULT ''")
@@ -383,7 +387,9 @@ def init_db():
             con.execute("ALTER TABLE users ADD COLUMN is_addons INTEGER NOT NULL DEFAULT 0")
         if "is_inspect" not in user_columns:
             con.execute("ALTER TABLE users ADD COLUMN is_inspect INTEGER NOT NULL DEFAULT 0")
-        con.execute("UPDATE users SET is_inspect=1 WHERE is_addons=0 AND discord_id IS NULL")
+            # Existing accounts predate the split permissions: retain Inspect for legacy
+            # non-Addons users, but do not grant Inspect to Addons-only accounts.
+            con.execute("UPDATE users SET is_inspect=CASE WHEN is_addons=1 THEN 0 ELSE 1 END")
         con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_discord_id_unique ON users(discord_id)")
         con.execute("UPDATE users SET role='inspector' WHERE role='team'")
         session_columns = {row["name"] for row in con.execute("PRAGMA table_info(inspection_sessions)").fetchall()}
