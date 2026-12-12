@@ -1328,7 +1328,7 @@ def addons_export():
             "sections": exported_sections,
             "files": sorted(list(files.keys()) + [
                 "settings/" + name + ".json" for name in exported_sections
-            ]),
+            ] + ["README.txt", "manifest.json"]),
             "resource_ready": False,
         }, ensure_ascii=False, indent=2))
         if section == "all":
