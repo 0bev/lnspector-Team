@@ -1077,8 +1077,10 @@ def addons_export():
     if not preview or preview.mimetype!="image/png": abort(400)
     image_data=preview.read(8*1024*1024+1)
     if len(image_data)>8*1024*1024 or not image_data.startswith(b"\x89PNG\r\n\x1a\n"): abort(413)
-    try: settings=json.loads(request.form.get("settings","{}"))
-    except Exception: abort(400)
+    try:
+        settings=json.loads(request.form.get("settings","{}"))
+    except Exception:
+        abort(400)
     settings={k:settings.get(k) for k in ("text","sky_style","water_style","text_size","text_opacity")}
     audio=request.files.get("ambient");audio_data=b"";audio_name=""
     if audio and audio.filename:
