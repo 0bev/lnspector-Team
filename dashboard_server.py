@@ -1213,7 +1213,9 @@ def addons_studio():
         const status=$('global-status');button.disabled=true;button.textContent='جارٍ تجهيز الحزمة...';
         try{
           const data=new FormData();data.append('section',section);data.append('settings',JSON.stringify(settingsFor(section)));
-          if(section==='all'||section==='sky'){const png=await new Promise(resolve=>canvases.sky.toBlob(resolve,'image/png'));if(png)data.append('preview',png,'sky-preview.png');const f=$('sky-file').files[0];if(f)data.append('sky_image',f)}
+          const previewSections=section==='all'?['sky','environment','boxes','fences']:[section];
+          for(const key of previewSections){if(canvases[key]){const png=await new Promise(resolve=>canvases[key].toBlob(resolve,'image/png'));if(png)data.append('preview_'+key,png,key+'-preview.png')}}
+          if(section==='all'||section==='sky'){const f=$('sky-file').files[0];if(f)data.append('sky_image',f)}
           if(section==='all'||section==='sounds'){const a=$('ambient-file').files[0],u=$('ui-file').files[0];if(a)data.append('ambient',a);if(u)data.append('ui_sound',u)}
           const response=await fetch('/addons/export',{method:'POST',body:data,credentials:'same-origin'});
           if(!response.ok)throw new Error('فشل التصدير ('+response.status+').');
@@ -1275,18 +1277,21 @@ def addons_export():
             abort(413, "File too large: " + field)
         return (secure_filename(upload.filename)[:80] or (field + ".bin"), data)
 
-    if section in ("sky", "all"):
-        image = read_upload("sky_image", 8 * 1024 * 1024, {"image/png", "image/jpeg", "image/webp"})
-        if image:
-            files["sky/" + image[0]] = image[1]
-        preview = request.files.get("preview")
+    preview_sections = ("sky", "environment", "boxes", "fences") if section == "all" else (section,)
+    for preview_section in preview_sections:
+        preview = request.files.get("preview_" + preview_section)
         if preview:
             if preview.mimetype != "image/png":
                 abort(415, "Preview must be PNG")
             preview_data = preview.read(8 * 1024 * 1024 + 1)
-            if len(preview_data) > 8 * 1024 * 1024 or not preview_data.startswith(b"\x89PNG\r\n\x1a\n"):
+            if len(preview_data) > 8 * 1024 * 1024 or not preview_data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
                 abort(413, "Invalid or oversized preview")
-            files["sky/sky-preview.png"] = preview_data
+            files[preview_section + "/" + preview_section + "-preview.png"] = preview_data
+
+    if section in ("sky", "all"):
+        image = read_upload("sky_image", 8 * 1024 * 1024, {"image/png", "image/jpeg", "image/webp"})
+        if image:
+            files["sky/" + image[0]] = image[1]
     if section in ("sounds", "all"):
         for field, folder in (("ambient", "audio/ambient"), ("ui_sound", "audio/ui")):
             audio = read_upload(field, 12 * 1024 * 1024, {
