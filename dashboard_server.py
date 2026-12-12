@@ -1283,7 +1283,7 @@ def addons_export():
             if preview.mimetype != "image/png":
                 abort(415, "Preview must be PNG")
             preview_data = preview.read(8 * 1024 * 1024 + 1)
-            if len(preview_data) > 8 * 1024 * 1024 or not preview_data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+            if len(preview_data) > 8 * 1024 * 1024 or not preview_data.startswith(b"\x89PNG\r\n\x1a\n"):
                 abort(413, "Invalid or oversized preview")
             files[preview_section + "/" + preview_section + "-preview.png"] = preview_data
 
