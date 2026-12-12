@@ -337,7 +337,8 @@ def init_db():
             con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_avatar TEXT")
             con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS has_password INTEGER NOT NULL DEFAULT 1")
             con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_addons INTEGER NOT NULL DEFAULT 0")
-             con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_inspect INTEGER NOT NULL DEFAULT 0")
+            con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_inspect INTEGER NOT NULL DEFAULT 0")
+            con.execute("UPDATE users SET is_inspect=1 WHERE is_addons=0 AND discord_id IS NULL")
             con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_discord_id_unique ON users(discord_id)")
             con.execute("UPDATE users SET role='inspector' WHERE role='team'")
             con.execute("ALTER TABLE inspection_sessions ADD COLUMN IF NOT EXISTS target_label TEXT NOT NULL DEFAULT ''")
@@ -382,6 +383,7 @@ def init_db():
             con.execute("ALTER TABLE users ADD COLUMN is_addons INTEGER NOT NULL DEFAULT 0")
         if "is_inspect" not in user_columns:
             con.execute("ALTER TABLE users ADD COLUMN is_inspect INTEGER NOT NULL DEFAULT 0")
+        con.execute("UPDATE users SET is_inspect=1 WHERE is_addons=0 AND discord_id IS NULL")
         con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_discord_id_unique ON users(discord_id)")
         con.execute("UPDATE users SET role='inspector' WHERE role='team'")
         session_columns = {row["name"] for row in con.execute("PRAGMA table_info(inspection_sessions)").fetchall()}
@@ -398,8 +400,8 @@ def init_db():
         schema_row = con.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
         if schema_row and "'deputy'" not in (schema_row['sql'] or ''):
             con.execute('ALTER TABLE users RENAME TO users_old')
-            con.execute("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('owner','deputy','team','inspector','viewer')), can_view INTEGER NOT NULL DEFAULT 1, can_ingest INTEGER NOT NULL DEFAULT 0, login_token TEXT, created_by TEXT, discord_id TEXT, discord_username TEXT, discord_server_name TEXT, discord_avatar TEXT, has_password INTEGER NOT NULL DEFAULT 1, is_addons INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)")
-            con.execute('INSERT INTO users(id,username,password_hash,role,can_view,can_ingest,login_token,created_by,discord_id,discord_username,discord_server_name,discord_avatar,has_password,is_addons,created_at) SELECT id,username,password_hash,role,can_view,can_ingest,login_token,created_by,discord_id,discord_username,discord_server_name,discord_avatar,has_password,is_addons,created_at FROM users_old')
+            con.execute("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('owner','deputy','team','inspector','viewer')), can_view INTEGER NOT NULL DEFAULT 1, can_ingest INTEGER NOT NULL DEFAULT 0, login_token TEXT, created_by TEXT, discord_id TEXT, discord_username TEXT, discord_server_name TEXT, discord_avatar TEXT, has_password INTEGER NOT NULL DEFAULT 1, is_addons INTEGER NOT NULL DEFAULT 0, is_inspect INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)")
+            con.execute('INSERT INTO users(id,username,password_hash,role,can_view,can_ingest,login_token,created_by,discord_id,discord_username,discord_server_name,discord_avatar,has_password,is_addons,is_inspect,created_at) SELECT id,username,password_hash,role,can_view,can_ingest,login_token,created_by,discord_id,discord_username,discord_server_name,discord_avatar,has_password,is_addons,is_inspect,created_at FROM users_old')
             con.execute('DROP TABLE users_old')
         row = con.execute("SELECT id FROM users WHERE role='owner' LIMIT 1").fetchone()
         if not row:
@@ -698,8 +700,7 @@ def login_required(fn):
             return redirect(url_for("login", next=request.path))
         if request.endpoint in ("addons_studio", "addons_export") and not user["is_addons"]:
             abort(403)
-        inspect_endpoints = {"home", "reports", "discord_test", "sessions_page", "users_page", "audit_page"}
-        if request.endpoint in inspect_endpoints and not user["is_inspect"]:
+        if not user["is_inspect"] and request.endpoint not in ("addons_studio", "addons_export", "logout"):
             abort(403)
         return fn(*args, **kwargs)
     return wrapped
@@ -919,7 +920,7 @@ def discord_callback():
             if already_linked:
                 flash("حساب Discord هذا مرتبط بحساب Inspect آخر بالفعل.")
                 return redirect(url_for("users_page"))
-            con.execute("UPDATE users SET discord_id=?,discord_username=?,discord_server_name=?,discord_avatar=? WHERE id=?", (discord_id, discord_username, server_display_name, avatar_url, actor["id"]))
+            con.execute("UPDATE users SET discord_id=?,discord_username=?,discord_server_name=?,discord_avatar=?,is_addons=?,is_inspect=? WHERE id=?", (discord_id, discord_username, server_display_name, avatar_url, 1 if has_addons_role else 0, 1 if has_inspect_role else 0, actor["id"]))
             linked = con.execute("SELECT * FROM users WHERE id=?", (actor["id"],)).fetchone()
         establish_login(linked, "Discord account linked")
         log_action(display_name, "linked Discord identity to Inspect Manager account")
