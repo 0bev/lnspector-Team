@@ -1125,14 +1125,13 @@ def addons_studio():
     </section>
     <section class="studio-panel" id="panel-fences">
       <div class="studio-layout">
-        <div class="studio-card"><div class="studio-kicker">04 / FIVEM PROPS</div><h3>Fence Customizer</h3><p class="studio-hint">تحكم مستقل في نوع السياج ولونه وتفاصيله.</p>
-          <label>نوع السياج</label><select id="fence-style"><option value="metal">معدني</option><option value="mesh">شبكي</option><option value="wood">خشبي</option><option value="concrete">خرساني</option></select>
+        <div class="studio-card"><div class="studio-kicker">04 / FIVEM PROPS</div><h3>Fence Customizer</h3><p class="studio-hint">تحكم مباشر في لون السياج ودرجة ارتفاعه.</p>
           <label>اللون الأساسي</label><input id="fence-color" type="color" value="#8993a4">
           <label>لون الحواف</label><input id="fence-accent" type="color" value="#d6d9e2">
           <label>ارتفاع المعاينة</label><input id="fence-height" type="range" min="45" max="100" value="75">
           <div class="studio-actions"><button class="studio-btn" data-export="fences">تصدير FENCES فقط</button></div>
         </div>
-        <div class="studio-card"><h3>معاينة السياج</h3><canvas class="studio-preview" id="fences-preview" width="1280" height="720"></canvas><div class="studio-status" id="fences-status">غيّر النوع أو الألوان لمعاينة السياج.</div></div>
+        <div class="studio-card"><h3>معاينة السياج</h3><canvas class="studio-preview" id="fences-preview" width="1280" height="720"></canvas><div class="studio-status" id="fences-status">غيّر اللون أو الارتفاع لمعاينة السياج.</div></div>
       </div>
     </section>
     <section class="studio-panel" id="panel-sounds">
@@ -1162,7 +1161,7 @@ def addons_studio():
         sky:['sky-description','sky-word','sky-size','sky-opacity'],
         environment:['env-sky','env-water','env-intensity'],
         boxes:['box-style','box-color','box-accent','box-scale'],
-        fences:['fence-style','fence-color','fence-accent','fence-height'],
+        fences:['fence-color','fence-accent','fence-height'],
         sounds:[]
       };
       const canvases={sky:$('sky-preview'),environment:$('environment-preview'),boxes:$('boxes-preview'),fences:$('fences-preview')};
@@ -1194,12 +1193,12 @@ def addons_studio():
         x.fillStyle=accent;x.font='bold 27px Arial';x.textAlign='center';x.fillText(type.toUpperCase()+' BOX',w/2,h*.86);
       }
       function drawFences(){
-        const c=canvases.fences,x=c.getContext('2d'),w=c.width,h=c.height,base=value('fence-color'),accent=value('fence-accent'),height=+value('fence-height')/100,type=value('fence-style');
+        const c=canvases.fences,x=c.getContext('2d'),w=c.width,h=c.height,base=value('fence-color'),accent=value('fence-accent'),height=+value('fence-height')/100;
         x.fillStyle='#111723';x.fillRect(0,0,w,h);x.fillStyle='#202a38';x.fillRect(0,h*.78,w,h*.22);
         const y=h*(.78-height*.65);x.strokeStyle=base;x.lineWidth=17;x.lineCap='square';
         for(let xx=80;xx<w-40;xx+=110){x.beginPath();x.moveTo(xx,y-22);x.lineTo(xx,h*.78);x.stroke()}
         x.strokeStyle=accent;x.lineWidth=12;for(let yy=y;yy<h*.76;yy+=(h*.76-y)/3){x.beginPath();x.moveTo(55,yy);x.lineTo(w-55,yy);x.stroke()}
-        x.fillStyle='#fff';x.font='bold 27px Arial';x.textAlign='center';x.fillText(type.toUpperCase()+' FENCE',w/2,h*.9);
+        x.fillStyle='#fff';x.font='bold 27px Arial';x.textAlign='center';x.fillText('FENCE PREVIEW',w/2,h*.9);
       }
       const redraw={sky:drawSky,environment:drawEnvironment,boxes:drawBoxes,fences:drawFences};
       Object.entries(configs).forEach(([section,ids])=>ids.forEach(id=>$(id).addEventListener('input',()=>redraw[section]?.())));
@@ -1258,7 +1257,7 @@ def addons_export():
         "sky": {"sky_description", "sky_word", "sky_size", "sky_opacity"},
         "environment": {"env_sky", "env_water", "env_intensity"},
         "boxes": {"box_style", "box_color", "box_accent", "box_scale"},
-        "fences": {"fence_style", "fence_color", "fence_accent", "fence_height"},
+        "fences": {"fence_color", "fence_accent", "fence_height"},
         "sounds": set(),
     }
     selected = set().union(*(allowed_keys[k] for k in allowed_keys)) if section == "all" else allowed_keys.get(section, set())
