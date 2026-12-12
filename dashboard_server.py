@@ -1301,24 +1301,47 @@ def addons_export():
                 files[folder + "/" + audio[0]] = audio[1]
 
     archive = BytesIO()
+    section_keys = {
+        "sky": allowed_keys["sky"],
+        "environment": allowed_keys["environment"],
+        "boxes": allowed_keys["boxes"],
+        "fences": allowed_keys["fences"],
+        "sounds": allowed_keys["sounds"],
+    }
+    exported_sections = list(section_keys) if section == "all" else [section]
     with ZipFile(archive, "w", ZIP_DEFLATED) as bundle:
-        bundle.writestr("settings/" + section + ".json", json.dumps({
-            "project": "3EN ADDONS STUDIO",
-            "section": section,
-            "settings": settings,
-        }, ensure_ascii=False, indent=2))
+        for exported_section in exported_sections:
+            section_settings = {
+                key: value for key, value in settings.items()
+                if key in section_keys[exported_section]
+            }
+            bundle.writestr("settings/" + exported_section + ".json", json.dumps({
+                "project": "3EN ADDONS STUDIO",
+                "section": exported_section,
+                "settings": section_settings,
+            }, ensure_ascii=False, indent=2))
         for path, data in files.items():
             bundle.writestr(path, data)
+        bundle.writestr("manifest.json", json.dumps({
+            "project": "3EN ADDONS STUDIO",
+            "export": section,
+            "sections": exported_sections,
+            "files": sorted(list(files.keys()) + [
+                "settings/" + name + ".json" for name in exported_sections
+            ]),
+            "resource_ready": False,
+        }, ensure_ascii=False, indent=2))
         if section == "all":
             bundle.writestr("README.txt",
                 "3EN ADDONS STUDIO - FULL SOURCE PACK\n"
-                "Contains section settings, optional uploaded sky image and preview, and optional audio files.\n"
+                "Open manifest.json to see the included files. Each tool has its own settings JSON.\n"
+                "Visual previews, optional sky image, and optional ambient/UI audio are stored in separate folders.\n"
                 "This is an organized configuration/source pack, not a ready-to-install GTA V/FiveM resource.\n"
                 "You must provide compatible game assets and implement the settings in your own resource.\n")
         else:
             bundle.writestr("README.txt",
                 "3EN ADDONS STUDIO - " + section.upper() + " EXPORT\n"
-                "Contains the selected section settings and any files uploaded for this section.\n"
+                "Includes this section's settings JSON, manifest, and any supported uploaded files or preview.\n"
                 "This is a source/configuration pack, not a ready-to-install GTA V/FiveM resource.\n")
     archive.seek(0)
     log_action(user["username"], "exported addons " + section + " source pack")
