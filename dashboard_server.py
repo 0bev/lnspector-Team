@@ -1104,7 +1104,7 @@ def addons_studio():
     </nav>
     <section class="studio-panel active" id="panel-sky">
       <div class="studio-layout">
-        <div class="studio-card"><div class="studio-kicker">CITIZEN STUDIO / CLOUDS</div><h3>Clouds & Atmosphere</h3><p class="studio-hint">تحكم بالطقس والألوان وشدة الغيوم، وشاهد التغييرات مباشرة في المعاينة.</p>
+        <div class="studio-card"><div class="studio-kicker">CITIZEN STUDIO / CLOUDS · v1.0.5</div><h3>Clouds & Atmosphere</h3><p class="studio-hint">تحكم بالطقس والألوان وشدة الغيوم، وشاهد التغييرات مباشرة في المعاينة.</p>
           <label>صورة السماء</label><input id="sky-file" type="file" accept="image/png,image/jpeg,image/webp">
           <label>وصف التصميم</label><textarea id="sky-description" rows="2" maxlength="300" placeholder="وصف اختياري للتصميم"></textarea>
           <label>النص المتكرر</label><input id="sky-word" maxlength="24" placeholder="BEV">
@@ -1341,7 +1341,7 @@ def addons_studio():
       ['citizen-weather','citizen-mode','citizen-sample','citizen-intensity','citizen-custom',...cloudIds].forEach(id=>$(id).addEventListener('input',()=>{drawCitizen();saveDraft()}));
       $('citizen-reset').addEventListener('click',()=>{const defaults=['#e45b50','#3d253d','#806070','#572c45','#ed9a83','#ffd2a8','#6b5368','#40364d','#e7c7c5','#d9b9c5','#f2d8d0','#fff0e8'];cloudIds.forEach((id,i)=>$(id).value=defaults[i]);$('citizen-intensity').value=80;$('citizen-weather').value='EXTRAS';drawCitizen();saveDraft()});
       $('citizen-export').addEventListener('click',()=>{const payload={weather:value('citizen-weather'),mode:value('citizen-mode'),sample:value('citizen-sample'),intensity:value('citizen-intensity'),custom:$('citizen-custom').checked,colors:cloudIds.map(id=>$(id).value)};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='3EN-Citizen-settings.json';a.click();URL.revokeObjectURL(url)});
-      const tex=$('texture-canvas'),tx=tex.getContext('2d'),undo=[],redo=[];let tool='paint',drawing=false,last=null,cropStart=null,moveBase=null,zoomLevel=1;
+      const tex=$('texture-canvas'),tx=tex.getContext('2d'),undo=[],redo=[];let tool='paint',drawing=false,last=null,cropStart=null,moveBase=null,moveOrigin=null,zoomLevel=1;
       function snapshot(){undo.push(tx.getImageData(0,0,tex.width,tex.height));if(undo.length>3)undo.shift();redo.length=0}
       tx.fillStyle='#343443';tx.fillRect(0,0,tex.width,tex.height);
       document.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{tool=btn.dataset.tool;document.querySelectorAll('[data-tool]').forEach(b=>b.style.borderColor=b===btn?'#ef4765':'#363949')}));
@@ -1352,7 +1352,7 @@ def addons_studio():
         drawing=true;last=point(e);snapshot();
         if(tool==='fill'){tx.fillStyle=$('texture-color').value;tx.fillRect(0,0,tex.width,tex.height);drawing=false;$('texture-status').textContent='تمت تعبئة مساحة العمل باللون المحدد.'}
         else if(tool==='crop'){cropStart=last;$('texture-status').textContent='اسحب لتحديد مساحة القص ثم ارفع المؤشر.'}
-        else if(tool==='move'){moveBase=tx.getImageData(0,0,tex.width,tex.height);$('texture-status').textContent='اسحب لتحريك محتوى الخامة.'}
+        else if(tool==='move'){moveBase=tx.getImageData(0,0,tex.width,tex.height);moveOrigin={x:last.x,y:last.y};$('texture-status').textContent='اسحب لتحريك محتوى الخامة.'}
         else if(tool==='zoom'){zoomLevel=Math.min(2.5,zoomLevel+.25);tex.style.transform='scale('+zoomLevel+')';drawing=false;$('texture-status').textContent='Zoom: '+Math.round(zoomLevel*100)+'%'}
       });
       tex.addEventListener('pointermove',e=>{
@@ -1364,7 +1364,7 @@ def addons_studio():
       function finishTexture(e){
         if(!drawing)return;const p=point(e);
         if(tool==='crop'&&cropStart){const x=Math.max(0,Math.min(cropStart.x,p.x)),y=Math.max(0,Math.min(cropStart.y,p.y)),w=Math.abs(p.x-cropStart.x),h=Math.abs(p.y-cropStart.y);if(w>8&&h>8){const temp=document.createElement('canvas');temp.width=w;temp.height=h;temp.getContext('2d').putImageData(tx.getImageData(x,y,w,h),0,0);tx.clearRect(0,0,tex.width,tex.height);tx.drawImage(temp,0,0,w,h,0,0,tex.width,tex.height);$('texture-status').textContent='تم قص وتكبير المنطقة المحددة لتملأ مساحة العمل.'}else $('texture-status').textContent='منطقة القص صغيرة جدًا.'}
-        if(tool==='move'&&moveBase){tx.clearRect(0,0,tex.width,tex.height);tx.putImageData(moveBase,Math.round(p.x-last.x),Math.round(p.y-last.y));moveBase=null}
+        if(tool==='move'&&moveBase){tx.clearRect(0,0,tex.width,tex.height);tx.putImageData(moveBase,Math.round(p.x-moveOrigin.x),Math.round(p.y-moveOrigin.y));moveBase=null;moveOrigin=null}
         drawing=false;last=null;cropStart=null
       }
       ['pointerup','pointercancel','pointerleave'].forEach(ev=>tex.addEventListener(ev,finishTexture));
@@ -1373,7 +1373,7 @@ def addons_studio():
       $('texture-redo').addEventListener('click',()=>{if(redo.length){undo.push(tx.getImageData(0,0,tex.width,tex.height));tx.putImageData(redo.pop(),0,0)}});
       drawCitizen();
       const labAudio=$('lab-audio'),labWave=$('lab-waveform'),labCtx=labWave.getContext('2d');
-      $('lab-audio-file').addEventListener('change',()=>{const f=$('lab-audio-file').files[0];if(!f)return;labAudio.src=URL.createObjectURL(f);$('lab-status').textContent=f.name+' · '+(f.size/1024/1024).toFixed(2)+' MB · '+(f.type||'unknown type');labCtx.clearRect(0,0,labWave.width,labWave.height);labCtx.strokeStyle='#e85a78';labCtx.lineWidth=3;labCtx.beginPath();for(let x=0;x<labWave.width;x+=8){const y=labWave.height/2+Math.sin(x*.035)*Math.cos(x*.009)*(30+(x%73));if(x===0)labCtx.moveTo(x,y);else labCtx.lineTo(x,y)}labCtx.stroke()});
+      $('lab-audio-file').addEventListener('change',async()=>{const f=$('lab-audio-file').files[0];if(!f)return;labAudio.src=URL.createObjectURL(f);$('lab-status').textContent=f.name+' · '+(f.size/1024/1024).toFixed(2)+' MB · '+(f.type||'unknown type')+' · decoding waveform…';labCtx.clearRect(0,0,labWave.width,labWave.height);try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw new Error('Web Audio unavailable');const ac=new AudioCtx(),buffer=await ac.decodeAudioData(await f.arrayBuffer()),samples=buffer.getChannelData(0),step=Math.max(1,Math.floor(samples.length/labWave.width));labCtx.strokeStyle='#e85a78';labCtx.lineWidth=2;labCtx.beginPath();for(let x=0;x<labWave.width;x++){let peak=0;for(let j=0;j<step&&x*step+j<samples.length;j++)peak=Math.max(peak,Math.abs(samples[x*step+j]));const amp=peak*(labWave.height*.44),mid=labWave.height/2;labCtx.moveTo(x,mid-amp);labCtx.lineTo(x,mid+amp)}labCtx.stroke();$('lab-status').textContent=f.name+' · '+buffer.duration.toFixed(2)+' sec · '+buffer.numberOfChannels+' channel(s) · waveform ready';await ac.close()}catch(err){$('lab-status').textContent=f.name+' · تعذر تحليل الموجة في هذا المتصفح؛ يمكن تشغيل الملف من المشغل.'}});
       $('lab-volume').addEventListener('input',()=>{labAudio.volume=+$('lab-volume').value/100;$('lab-volume-value').textContent=$('lab-volume').value+'%'});
       $('lab-speed').addEventListener('input',()=>{labAudio.playbackRate=+$('lab-speed').value/100;$('lab-speed-value').textContent=labAudio.playbackRate.toFixed(2)+'×'});
       $('mpf-file').addEventListener('change',()=>{const f=$('mpf-file').files[0];if(!f)return;$('mpf-info').textContent='Name: '+f.name+' | Size: '+f.size.toLocaleString()+' bytes | Type: '+(f.type||'unknown')+' | Last modified: '+new Date(f.lastModified).toLocaleString()});
