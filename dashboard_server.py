@@ -31,6 +31,7 @@ from pathlib import Path
 
 from flask import Flask, abort, flash, g, has_app_context, redirect, render_template_string, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
+from fivem_export import build_fivem_resource_archive
 
 APP_DIR = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
@@ -1213,6 +1214,17 @@ def addons_studio():
         <div class="studio-status">لحماية حسابك، اطلب من مدير 3EN Addons تحديث صلاحية الوصول من لوحة الإدارة.</div>
       </div>
     </section>
+    <section class="studio-card" style="margin-top:18px">
+      <div class="studio-kicker">FIVEM RESOURCE BUILDER / INSTALL PACKAGE</div>
+      <h3>FiveM + Audio Export</h3>
+      <p class="studio-hint">أنشئ Resource حقيقيًا مع fxmanifest.lua وملفات التشغيل. ارفع أصول اللعبة المترجمة حتى توضع داخل stream، ويمكنك إضافة ملفات الصوت الأصلية أو ملفات الصوت المخصصة المتوافقة.</p>
+      <label>Game assets for stream/ (.ydr, .ydd, .yft, .ytd, .ybn, .ymap, .ytyp, .ycd)</label>
+      <input id="fivem-stream-files" type="file" multiple accept=".ydr,.ydd,.yft,.ytd,.ybn,.ymap,.ytyp,.ycd">
+      <label>Native audio pack (.awc + matching .dat151.rel / .dat54.rel / .dat10.rel)</label>
+      <input id="fivem-native-audio-files" type="file" multiple accept=".awc,.dat151.rel,.dat54.rel,.dat10.rel,.dat15.rel,.dat4.rel">
+      <p class="studio-hint">ملفات MP3/WAV التي ترفعها في Sound Library تُضاف كمشغل NUI داخل FiveM. ملفات الصوت الأصلية لا تتحول تلقائيًا إلى AWC.</p>
+      <div class="studio-actions"><button class="studio-btn" id="export-fivem-resource">Export FiveM Resource + Audio</button></div>
+    </section>
     <section class="studio-export">
       <div><b>FULL PROJECT EXPORT</b><div class="studio-hint">يجمع إعدادات جميع الأقسام والملفات المرفوعة في حزمة واحدة منظمة.</div></div>
       <button class="studio-btn" id="export-all">تصدير المشروع كاملًا ZIP</button>
@@ -1299,10 +1311,14 @@ def addons_studio():
         const ids=section==='all'?Object.values(configs).flat():configs[section]||[];
         const out={};ids.forEach(id=>{if(id){const el=$(id);out[id.replaceAll('-','_')]=el.type==='checkbox'?el.checked:el.value}});return out;
       }
-      async function exportPack(section,button){
+      async function exportPack(section,button,format='source'){
         const status=$('global-status');button.disabled=true;button.textContent='جارٍ تجهيز الحزمة...';
         try{
-          const data=new FormData();data.append('section',section);data.append('settings',JSON.stringify(settingsFor(section)));
+          const data=new FormData();data.append('section',section);data.append('settings',JSON.stringify(settingsFor(section)));data.append('format',format);
+          if(format==='fivem'){
+            for(const file of $('fivem-stream-files').files)data.append('stream_assets',file,file.name);
+            for(const file of $('fivem-native-audio-files').files)data.append('native_audio_assets',file,file.name);
+          }
           const previewSections=section==='all'?['sky','environment','boxes','fences']:[section];
           for(const key of previewSections){if(canvases[key]){const png=await new Promise(resolve=>canvases[key].toBlob(resolve,'image/png'));if(png)data.append('preview_'+key,png,key+'-preview.png')}}
           if(section==='all'||section==='sky'){const f=$('sky-file').files[0];if(f)data.append('sky_image',f)}
@@ -1313,13 +1329,14 @@ def addons_studio():
           const blob=await response.blob();
           if(!blob.size)throw new Error('ملف ZIP فارغ؛ أعد المحاولة.');
           const url=URL.createObjectURL(blob),link=document.createElement('a');
-          link.href=url;link.download='3EN-ADDONS-'+section.toUpperCase()+'.zip';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+          link.href=url;link.download=format==='fivem'?'3EN-FIVEM-RESOURCE.zip':'3EN-ADDONS-'+section.toUpperCase()+'.zip';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
           status.textContent='تم إنشاء ملف '+section.toUpperCase()+' ZIP وبدء تنزيله.';
         }catch(error){status.textContent='تعذر التصدير: '+error.message}
         finally{button.disabled=false;button.textContent=button.dataset.original||'تصدير'}
       }
       document.querySelectorAll('[data-export]').forEach(btn=>{btn.dataset.original=btn.textContent;btn.addEventListener('click',()=>exportPack(btn.dataset.export,btn))});
       const all=$('export-all');all.dataset.original=all.textContent;all.addEventListener('click',()=>exportPack('all',all));
+      const fivem=$('export-fivem-resource');fivem.dataset.original=fivem.textContent;fivem.addEventListener('click',()=>exportPack('all',fivem,'fivem'));
       Object.values(redraw).forEach(fn=>fn());
       // Citizen Clouds live preview and texture editor.
       const cloudPreview=document.createElement('canvas');cloudPreview.width=1280;cloudPreview.height=720;
@@ -1417,6 +1434,7 @@ def addons_export():
     selected = set().union(*(allowed_keys[k] for k in allowed_keys)) if section == "all" else allowed_keys.get(section, set())
     settings = {key: str(value)[:500] for key, value in raw_settings.items() if key in selected}
     files = {}
+    source_audio = {}
 
     def read_upload(field, max_bytes, allowed_mimes):
         upload = request.files.get(field)
@@ -1469,6 +1487,59 @@ def addons_export():
             })
             if audio:
                 files[folder + "/" + audio[0]] = audio[1]
+                source_audio[folder] = audio
+
+    export_format = (request.form.get("format") or "source").strip().lower()
+    if export_format not in {"source", "fivem"}:
+        abort(400, "Unknown export format")
+    if export_format == "fivem":
+        stream_uploads = []
+        native_audio_uploads = []
+        total_upload_bytes = sum(len(item[1]) for item in source_audio.values())
+        stream_extensions = {".ydr", ".ydd", ".yft", ".ytd", ".ybn", ".ymap", ".ytyp", ".ycd"}
+        native_audio_suffixes = (".awc", ".dat151.rel", ".dat54.rel", ".dat10.rel", ".dat15.rel", ".dat4.rel")
+        for field, destination, allowed in (
+            ("stream_assets", stream_uploads, stream_extensions),
+            ("native_audio_assets", native_audio_uploads, native_audio_suffixes),
+        ):
+            for upload in request.files.getlist(field):
+                if not upload or not upload.filename:
+                    continue
+                safe_name = secure_filename(upload.filename)[:100] or "asset.bin"
+                lower_name = safe_name.lower()
+                valid = lower_name.endswith(tuple(allowed)) if field == "native_audio_assets" else Path(lower_name).suffix in allowed
+                if not valid:
+                    abort(415, "Unsupported file extension: " + safe_name)
+                data = upload.read(32 * 1024 * 1024 + 1)
+                if len(data) > 32 * 1024 * 1024:
+                    abort(413, "File too large: " + safe_name)
+                total_upload_bytes += len(data)
+                if total_upload_bytes > 64 * 1024 * 1024:
+                    abort(413, "FiveM export upload total exceeds 64 MB")
+                destination.append((safe_name, data))
+        source_files = {
+            "ambient": source_audio.get("ambient"),
+            "ui": source_audio.get("ui"),
+            "previews": {
+                path.rsplit("/", 1)[-1]: data
+                for path, data in files.items() if path.startswith(("sky/", "environment/", "boxes/", "fences/"))
+            },
+            "source_assets": {
+                path.rsplit("/", 1)[-1]: data
+                for path, data in files.items() if path.startswith(("textures/", "sky/"))
+            },
+        }
+        try:
+            resource_archive = build_fivem_resource_archive(
+                settings, source_files, stream_uploads, native_audio_uploads
+            )
+        except ValueError as exc:
+            abort(400, str(exc))
+        log_action(user["username"], "exported FiveM resource and dual audio staging package")
+        return send_file(
+            resource_archive, mimetype="application/zip", as_attachment=True,
+            download_name="3EN-FIVEM-RESOURCE.zip"
+        )
 
     archive = BytesIO()
     section_keys = {
