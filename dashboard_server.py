@@ -1487,7 +1487,7 @@ def addons_export():
             })
             if audio:
                 files[folder + "/" + audio[0]] = audio[1]
-                source_audio[folder] = audio
+                source_audio["ambient" if field == "ambient" else "ui"] = audio
 
     export_format = (request.form.get("format") or "source").strip().lower()
     if export_format not in {"source", "fivem"}:
