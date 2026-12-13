@@ -1094,10 +1094,13 @@ def addons_studio():
     </section>
     <nav class="studio-nav" aria-label="Addon sections">
       <button class="studio-tab" data-tab="sky" aria-selected="true">☁ CLOUDS / CITIZEN</button>
-      <button class="studio-tab" data-tab="environment" aria-selected="false">02 · ENVIRONMENT</button>
-      <button class="studio-tab" data-tab="boxes" aria-selected="false">03 · BOXES</button>
-      <button class="studio-tab" data-tab="fences" aria-selected="false">04 · FENCES</button>
+      <button class="studio-tab" data-tab="environment" aria-selected="false">ENVIRONMENT</button>
+      <button class="studio-tab" data-tab="boxes" aria-selected="false">BOXES</button>
+      <button class="studio-tab" data-tab="fences" aria-selected="false">FENCES</button>
       <button class="studio-tab" data-tab="sounds" aria-selected="false">SOUNDS</button>
+      <button class="studio-tab" data-tab="soundlab" aria-selected="false">SOUND LAB</button>
+      <button class="studio-tab" data-tab="mpf" aria-selected="false">MPF EXPLORER</button>
+      <button class="studio-tab" data-tab="key" aria-selected="false">CHANGE KEY</button>
     </nav>
     <section class="studio-panel active" id="panel-sky">
       <div class="studio-layout">
@@ -1180,6 +1183,34 @@ def addons_studio():
           <div class="studio-actions"><button class="studio-btn" data-export="sounds">تصدير SOUND فقط</button></div>
         </div>
         <div class="studio-card"><h3>إدارة الملفات الصوتية</h3><div class="studio-status">كل صوت يحفظ في مجلده الخاص داخل الحزمة: audio/ambient و audio/ui.</div><p class="studio-hint">تأكد من امتلاكك حق استخدام الملفات الصوتية التي ترفعها.</p></div>
+      </div>
+    </section>
+
+    <section class="studio-panel" id="panel-soundlab">
+      <div class="studio-layout">
+        <div class="studio-card"><div class="studio-kicker">SOUND LAB / AUDIO PREVIEW</div><h3>Audio Test Bench</h3>
+          <label>Import audio file</label><input id="lab-audio-file" type="file" accept="audio/*">
+          <audio id="lab-audio" controls style="width:100%;margin-top:14px"></audio>
+          <label>Master volume <span id="lab-volume-value">80%</span></label><input id="lab-volume" type="range" min="0" max="100" value="80">
+          <label>Playback speed <span id="lab-speed-value">1.00×</span></label><input id="lab-speed" type="range" min="50" max="150" value="100">
+          <p class="studio-hint">معاينة عامة للملفات الصوتية التي تملك حق استخدامها. لا يتم رفع الصوت إلى الخادم في هذه المرحلة.</p>
+        </div>
+        <div class="studio-card"><h3>Waveform Preview</h3><canvas id="lab-waveform" class="studio-preview" width="1280" height="360"></canvas><div class="studio-status" id="lab-status">اختر ملفًا صوتيًا لعرض معلوماته.</div></div>
+      </div>
+    </section>
+    <section class="studio-panel" id="panel-mpf">
+      <div class="studio-layout">
+        <div class="studio-card"><div class="studio-kicker">MPF EXPLORER / FILE INSPECTOR</div><h3>Archive Metadata Viewer</h3>
+          <label>Choose a file to inspect</label><input id="mpf-file" type="file">
+          <p class="studio-hint">يعرض معلومات الملف المحدد فقط. لا يفك تشفير ملفات محمية ولا يتجاوز أنظمة الحماية ولا يعدّل ملفات اللعبة.</p>
+        </div>
+        <div class="studio-card"><h3>File information</h3><div class="studio-status" id="mpf-info">لم يتم اختيار ملف بعد.</div></div>
+      </div>
+    </section>
+    <section class="studio-panel" id="panel-key">
+      <div class="studio-card"><div class="studio-kicker">ACCOUNT / ACCESS</div><h3>Change Key</h3>
+        <p class="studio-hint">إدارة مفاتيح التفعيل مرتبطة بنظام الحسابات والصلاحيات. لا تعرض هذه الصفحة مفتاحك الحالي ولا تغيّره محليًا حتى لا يتم إيهامك بتغيير غير محفوظ.</p>
+        <div class="studio-status">لحماية حسابك، اطلب من مدير 3EN Addons تحديث صلاحية الوصول من لوحة الإدارة.</div>
       </div>
     </section>
     <section class="studio-export">
@@ -1324,6 +1355,12 @@ def addons_studio():
       $('texture-undo').addEventListener('click',()=>{if(undo.length){redo.push(tx.getImageData(0,0,tex.width,tex.height));tx.putImageData(undo.pop(),0,0)}});
       $('texture-redo').addEventListener('click',()=>{if(redo.length){undo.push(tx.getImageData(0,0,tex.width,tex.height));tx.putImageData(redo.pop(),0,0)}});
       drawCitizen();
+      const labAudio=$('lab-audio'),labWave=$('lab-waveform'),labCtx=labWave.getContext('2d');
+      $('lab-audio-file').addEventListener('change',()=>{const f=$('lab-audio-file').files[0];if(!f)return;labAudio.src=URL.createObjectURL(f);$('lab-status').textContent=f.name+' · '+(f.size/1024/1024).toFixed(2)+' MB · '+(f.type||'unknown type');labCtx.clearRect(0,0,labWave.width,labWave.height);labCtx.strokeStyle='#e85a78';labCtx.lineWidth=3;labCtx.beginPath();for(let x=0;x<labWave.width;x+=8){const y=labWave.height/2+Math.sin(x*.035)*Math.cos(x*.009)*(30+(x%73));if(x===0)labCtx.moveTo(x,y);else labCtx.lineTo(x,y)}labCtx.stroke()});
+      $('lab-volume').addEventListener('input',()=>{labAudio.volume=+$('lab-volume').value/100;$('lab-volume-value').textContent=$('lab-volume').value+'%'});
+      $('lab-speed').addEventListener('input',()=>{labAudio.playbackRate=+$('lab-speed').value/100;$('lab-speed-value').textContent=labAudio.playbackRate.toFixed(2)+'×'});
+      $('mpf-file').addEventListener('change',()=>{const f=$('mpf-file').files[0];if(!f)return;$('mpf-info').textContent='Name: '+f.name+' | Size: '+f.size.toLocaleString()+' bytes | Type: '+(f.type||'unknown')+' | Last modified: '+new Date(f.lastModified).toLocaleString()});
+
 
       $('global-status').textContent=draftNotice+' ملفات الصور والصوت لا تُحفظ داخل المتصفح؛ أعد رفعها قبل التصدير إذا حدّثت الصفحة.';
     })();
