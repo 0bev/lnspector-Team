@@ -1297,7 +1297,7 @@ def addons_studio():
       [['ambient-file','ambient-player'],['ui-file','ui-player']].forEach(([input,player])=>$(input).addEventListener('change',()=>{const f=$(input).files[0];if(f)$(player).src=URL.createObjectURL(f)}));
       function settingsFor(section){
         const ids=section==='all'?Object.values(configs).flat():configs[section]||[];
-        const out={};ids.forEach(id=>{if(id)out[id.replaceAll('-','_')]=$(id).value});return out;
+        const out={};ids.forEach(id=>{if(id){const el=$(id);out[id.replaceAll('-','_')]=el.type==='checkbox'?el.checked:el.value}});return out;
       }
       async function exportPack(section,button){
         const status=$('global-status');button.disabled=true;button.textContent='جارٍ تجهيز الحزمة...';
@@ -1306,6 +1306,7 @@ def addons_studio():
           const previewSections=section==='all'?['sky','environment','boxes','fences']:[section];
           for(const key of previewSections){if(canvases[key]){const png=await new Promise(resolve=>canvases[key].toBlob(resolve,'image/png'));if(png)data.append('preview_'+key,png,key+'-preview.png')}}
           if(section==='all'||section==='sky'){const f=$('sky-file').files[0];if(f)data.append('sky_image',f)}
+          if(section==='all'||section==='sky'){const texPng=await new Promise(resolve=>tex.toBlob(resolve,'image/png'));if(texPng)data.append('texture_preview',texPng,'cloud-texture-preview.png')}
           if(section==='all'||section==='sounds'){const a=$('ambient-file').files[0],u=$('ui-file').files[0];if(a)data.append('ambient',a);if(u)data.append('ui_sound',u)}
           const response=await fetch('/addons/export',{method:'POST',body:data,credentials:'same-origin'});
           if(!response.ok)throw new Error('فشل التصدير ('+response.status+').');
@@ -1449,6 +1450,14 @@ def addons_export():
             files[preview_section + "/" + preview_section + "-preview.png"] = preview_data
 
     if section in ("sky", "all"):
+        texture_preview = request.files.get("texture_preview")
+        if texture_preview:
+            if texture_preview.mimetype != "image/png":
+                abort(415, "Texture preview must be PNG")
+            texture_data = texture_preview.read(16 * 1024 * 1024 + 1)
+            if len(texture_data) > 16 * 1024 * 1024 or not texture_data.startswith(b"\x89PNG\r\n\x1a\n"):
+                abort(413, "Invalid or oversized texture preview")
+            files["textures/cloud-texture-preview.png"] = texture_data
         image = read_upload("sky_image", 8 * 1024 * 1024, {"image/png", "image/jpeg", "image/webp"})
         if image:
             files["sky/" + image[0]] = image[1]
