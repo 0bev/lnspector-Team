@@ -1313,8 +1313,8 @@ def addons_export():
             abort(413, "File too large: " + field)
         if field == "sky_image":
             valid_image = (
-                (mime == "image/png" and data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")) or
-                (mime == "image/jpeg" and data.startswith(b"\\xff\\xd8\\xff")) or
+                (mime == "image/png" and data.startswith(b"\x89PNG\r\n\x1a\n")) or
+                (mime == "image/jpeg" and data.startswith(b"\xff\xd8\xff")) or
                 (mime == "image/webp" and len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP")
             )
             if not valid_image:
