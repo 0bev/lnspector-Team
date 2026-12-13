@@ -246,18 +246,25 @@ window.addEventListener('message', (event) => {
         "shared_script 'config.lua'",
         "client_script 'client.lua'",
     ]
+    manifest_files = []
     if has_nui_audio:
-        fx_lines.extend(["", "ui_page 'web/index.html'", "files {", "    'web/index.html',", "    'web/app.js',", "    'web/audio/**/*',", "}"])
+        fx_lines.extend(["", "ui_page 'web/index.html'"])
+        manifest_files.extend(["web/index.html", "web/app.js"])
+        manifest_files.extend(
+            "web/audio/" + folder + "/" + filename
+            for folder, filename in source_audio_names
+        )
     if stream_names:
         fx_lines.append("")
         fx_lines.append("-- Binary game assets are automatically streamed from stream/.")
     if native_rel or awc_names:
+        manifest_files.extend("audioconfig/" + name for name in sorted(native_rel))
+        manifest_files.extend("sfx/dlc_3en_addons/" + name for name in sorted(awc_names))
+    if manifest_files:
         fx_lines.extend(["", "files {"])
-        for name in sorted(native_rel):
-            fx_lines.append("    'audioconfig/" + name + "',")
-        for name in sorted(awc_names):
-            fx_lines.append("    'sfx/dlc_3en_addons/" + name + "',")
+        fx_lines.extend("    '" + path + "'," for path in manifest_files)
         fx_lines.append("}")
+    if native_rel or awc_names:
         for name in sorted(native_rel):
             lower = name.lower()
             kind = next((v for ext, v in NATIVE_AUDIO_TYPES.items() if lower.endswith(ext)), None)
