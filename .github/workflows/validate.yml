@@ -1,4 +1,4 @@
-name: Validate 3EN Addons
+name: Validate BEV Addons
 on:
   pull_request:
     branches: [main]
