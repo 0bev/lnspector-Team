@@ -1408,6 +1408,8 @@ def addons_export():
     user = current_user()
     if not user or not user["is_addons"]:
         abort(403)
+    if request.content_length and request.content_length > 128 * 1024 * 1024:
+        abort(413, "FiveM export request exceeds 128 MB")
     from io import BytesIO
     from zipfile import ZipFile, ZIP_DEFLATED
     from werkzeug.utils import secure_filename
