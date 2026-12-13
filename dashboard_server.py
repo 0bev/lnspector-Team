@@ -1090,7 +1090,7 @@ def addons_studio():
       @media(max-width:760px){.studio-layout{grid-template-columns:1fr}.studio-title{font-size:24px}}
     </style>
     <section class="studio-hero">
-      <div><div class="studio-kicker">PRIVATE CREATOR WORKSPACE / 3EN</div><div class="studio-title">3EN Addons</div><p class="muted" style="margin:0">كل أداة مستقلة بإعداداتها ومعاينتها وتصديرها الخاص.</p></div>
+      <div><div class="studio-kicker">PRIVATE CREATOR WORKSPACE / BEV</div><div class="studio-title">BEV Addons</div><p class="muted" style="margin:0">كل أداة مستقلة بإعداداتها ومعاينتها وتصديرها الخاص.</p></div>
       <div class="studio-pill">● WORKSPACE READY</div>
     </section>
     <nav class="studio-nav" aria-label="Addon sections">
@@ -1211,7 +1211,7 @@ def addons_studio():
     <section class="studio-panel" id="panel-key">
       <div class="studio-card"><div class="studio-kicker">ACCOUNT / ACCESS</div><h3>Change Key</h3>
         <p class="studio-hint">إدارة مفاتيح التفعيل مرتبطة بنظام الحسابات والصلاحيات. لا تعرض هذه الصفحة مفتاحك الحالي ولا تغيّره محليًا حتى لا يتم إيهامك بتغيير غير محفوظ.</p>
-        <div class="studio-status">لحماية حسابك، اطلب من مدير 3EN Addons تحديث صلاحية الوصول من لوحة الإدارة.</div>
+        <div class="studio-status">لحماية حسابك، اطلب من مدير BEV Addons تحديث صلاحية الوصول من لوحة الإدارة.</div>
       </div>
     </section>
     <section class="studio-card" style="margin-top:18px">
@@ -1247,7 +1247,7 @@ def addons_studio():
         sounds:[]
       };
       const canvases={sky:$('sky-preview'),environment:$('environment-preview'),boxes:$('boxes-preview'),fences:$('fences-preview')};
-      const draftKey='3en-addons-studio-draft-v1';
+      const draftKey='bev-addons-studio-draft-v1';
       let draftNotice='تم تحميل إعداداتك المحفوظة تلقائيًا.';
       try{
         const saved=JSON.parse(localStorage.getItem(draftKey)||'{}');
@@ -1329,7 +1329,7 @@ def addons_studio():
           const blob=await response.blob();
           if(!blob.size)throw new Error('ملف ZIP فارغ؛ أعد المحاولة.');
           const url=URL.createObjectURL(blob),link=document.createElement('a');
-          link.href=url;link.download=format==='fivem'?'3EN-FIVEM-RESOURCE.zip':'3EN-ADDONS-'+section.toUpperCase()+'.zip';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+          link.href=url;link.download=format==='fivem'?'BEV-FIVEM-RESOURCE.zip':'BEV-ADDONS-'+section.toUpperCase()+'.zip';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
           status.textContent='تم إنشاء ملف '+section.toUpperCase()+' ZIP وبدء تنزيله.';
         }catch(error){status.textContent='تعذر التصدير: '+error.message}
         finally{button.disabled=false;button.textContent=button.dataset.original||'تصدير'}
@@ -1358,7 +1358,7 @@ def addons_studio():
       }
       ['citizen-weather','citizen-mode','citizen-sample','citizen-intensity','citizen-custom',...cloudIds].forEach(id=>$(id).addEventListener('input',()=>{drawCitizen();saveDraft()}));
       $('citizen-reset').addEventListener('click',()=>{const defaults=['#e45b50','#3d253d','#806070','#572c45','#ed9a83','#ffd2a8','#6b5368','#40364d','#e7c7c5','#d9b9c5','#f2d8d0','#fff0e8'];cloudIds.forEach((id,i)=>$(id).value=defaults[i]);$('citizen-intensity').value=80;$('citizen-weather').value='EXTRAS';drawCitizen();saveDraft()});
-      $('citizen-export').addEventListener('click',()=>{const payload={weather:value('citizen-weather'),mode:value('citizen-mode'),sample:value('citizen-sample'),intensity:value('citizen-intensity'),custom:$('citizen-custom').checked,colors:cloudIds.map(id=>$(id).value)};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='3EN-Citizen-settings.json';a.click();URL.revokeObjectURL(url)});
+      $('citizen-export').addEventListener('click',()=>{const payload={weather:value('citizen-weather'),mode:value('citizen-mode'),sample:value('citizen-sample'),intensity:value('citizen-intensity'),custom:$('citizen-custom').checked,colors:cloudIds.map(id=>$(id).value)};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='BEV-Citizen-settings.json';a.click();URL.revokeObjectURL(url)});
       const tex=$('texture-canvas'),tx=tex.getContext('2d'),undo=[],redo=[];let tool='paint',drawing=false,last=null,cropStart=null,moveBase=null,moveOrigin=null,zoomLevel=1;
       function snapshot(){undo.push(tx.getImageData(0,0,tex.width,tex.height));if(undo.length>3)undo.shift();redo.length=0}
       tx.fillStyle='#343443';tx.fillRect(0,0,tex.width,tex.height);
@@ -1540,7 +1540,7 @@ def addons_export():
         log_action(user["username"], "exported FiveM resource and dual audio staging package")
         return send_file(
             resource_archive, mimetype="application/zip", as_attachment=True,
-            download_name="3EN-FIVEM-RESOURCE.zip"
+            download_name="BEV-FIVEM-RESOURCE.zip"
         )
 
     archive = BytesIO()
@@ -1559,14 +1559,14 @@ def addons_export():
                 if key in section_keys[exported_section]
             }
             bundle.writestr("settings/" + exported_section + ".json", json.dumps({
-                "project": "3EN Addons",
+                "project": "BEV Addons",
                 "section": exported_section,
                 "settings": section_settings,
             }, ensure_ascii=False, indent=2))
         for path, data in files.items():
             bundle.writestr(path, data)
         bundle.writestr("manifest.json", json.dumps({
-            "project": "3EN Addons",
+            "project": "BEV Addons",
             "export": section,
             "sections": exported_sections,
             "files": sorted(list(files.keys()) + [
@@ -1576,21 +1576,21 @@ def addons_export():
         }, ensure_ascii=False, indent=2))
         if section == "all":
             bundle.writestr("README.txt",
-                "3EN Addons - FULL SOURCE PACK\n"
+                "BEV Addons - FULL SOURCE PACK\n"
                 "Open manifest.json to see the included files. Each tool has its own settings JSON.\n"
                 "Visual previews, optional sky image, and optional ambient/UI audio are stored in separate folders.\n"
                 "This is an organized configuration/source pack, not a ready-to-install GTA V/FiveM resource.\n"
                 "You must provide compatible game assets and implement the settings in your own resource.\n")
         else:
             bundle.writestr("README.txt",
-                "3EN Addons - " + section.upper() + " EXPORT\n"
+                "BEV Addons - " + section.upper() + " EXPORT\n"
                 "Includes this section's settings JSON, manifest, and any supported uploaded files or preview.\n"
                 "This is a source/configuration pack, not a ready-to-install GTA V/FiveM resource.\n")
     archive.seek(0)
     log_action(user["username"], "exported addons " + section + " source pack")
     return send_file(
         archive, mimetype="application/zip", as_attachment=True,
-        download_name="3EN-ADDONS-" + section.upper() + ".zip"
+        download_name="BEV-ADDONS-" + section.upper() + ".zip"
     )
 
 @app.route("/")
