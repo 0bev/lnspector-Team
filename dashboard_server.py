@@ -1089,7 +1089,7 @@ def addons_studio():
       @media(max-width:760px){.studio-layout{grid-template-columns:1fr}.studio-title{font-size:24px}}
     </style>
     <section class="studio-hero">
-      <div><div class="studio-kicker">PRIVATE CREATOR WORKSPACE / 3EN</div><div class="studio-title">ADDONS STUDIO <span style="color:#ff4968">PRO</span></div><p class="muted" style="margin:0">كل أداة مستقلة بإعداداتها ومعاينتها وتصديرها الخاص.</p></div>
+      <div><div class="studio-kicker">PRIVATE CREATOR WORKSPACE / 3EN</div><div class="studio-title">3EN Addons</div><p class="muted" style="margin:0">كل أداة مستقلة بإعداداتها ومعاينتها وتصديرها الخاص.</p></div>
       <div class="studio-pill">● WORKSPACE READY</div>
     </section>
     <nav class="studio-nav" aria-label="Addon sections">
@@ -1361,14 +1361,14 @@ def addons_export():
                 if key in section_keys[exported_section]
             }
             bundle.writestr("settings/" + exported_section + ".json", json.dumps({
-                "project": "3EN ADDONS STUDIO",
+                "project": "3EN Addons",
                 "section": exported_section,
                 "settings": section_settings,
             }, ensure_ascii=False, indent=2))
         for path, data in files.items():
             bundle.writestr(path, data)
         bundle.writestr("manifest.json", json.dumps({
-            "project": "3EN ADDONS STUDIO",
+            "project": "3EN Addons",
             "export": section,
             "sections": exported_sections,
             "files": sorted(list(files.keys()) + [
@@ -1378,14 +1378,14 @@ def addons_export():
         }, ensure_ascii=False, indent=2))
         if section == "all":
             bundle.writestr("README.txt",
-                "3EN ADDONS STUDIO - FULL SOURCE PACK\n"
+                "3EN Addons - FULL SOURCE PACK\n"
                 "Open manifest.json to see the included files. Each tool has its own settings JSON.\n"
                 "Visual previews, optional sky image, and optional ambient/UI audio are stored in separate folders.\n"
                 "This is an organized configuration/source pack, not a ready-to-install GTA V/FiveM resource.\n"
                 "You must provide compatible game assets and implement the settings in your own resource.\n")
         else:
             bundle.writestr("README.txt",
-                "3EN ADDONS STUDIO - " + section.upper() + " EXPORT\n"
+                "3EN Addons - " + section.upper() + " EXPORT\n"
                 "Includes this section's settings JSON, manifest, and any supported uploaded files or preview.\n"
                 "This is a source/configuration pack, not a ready-to-install GTA V/FiveM resource.\n")
     archive.seek(0)
