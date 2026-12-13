@@ -1134,7 +1134,7 @@ def addons_studio():
             <label class="studio-btn secondary" style="display:inline-block">＋ Add Image <input id="texture-image" type="file" accept="image/png,image/jpeg,image/webp" style="display:none"></label>
             <div class="studio-actions" id="texture-tools"><button class="studio-btn secondary" data-tool="paint">Paint</button><button class="studio-btn secondary" data-tool="fill">Fill</button><button class="studio-btn secondary" data-tool="eraser">Eraser</button><button class="studio-btn secondary" data-tool="move">Move</button><button class="studio-btn secondary" data-tool="zoom">Zoom</button><button class="studio-btn secondary" data-tool="crop">Crop</button><button class="studio-btn secondary" id="texture-undo">Undo</button><button class="studio-btn secondary" id="texture-redo">Redo</button><button class="studio-btn secondary" id="texture-clear">Clear</button></div>
             <div class="studio-layout" style="grid-template-columns:1fr 1fr;margin-top:12px"><div><label>Brush color</label><input id="texture-color" type="color" value="#e9d9e4"><label>Brush size <span id="texture-size-value">18</span></label><input id="texture-size" type="range" min="1" max="100" value="18"></div><div><label>Canvas resolution</label><div class="studio-status">2048 × 2048 target</div><p class="studio-hint">المعاينة تفاعلية محليًا؛ تصديرها كملف لعبة يحتاج تنسيق الأصول الأصلي.</p></div></div>
-            <canvas id="texture-canvas" width="1024" height="1024" style="width:100%;max-height:480px;object-fit:contain;background:#121521;border:1px solid #343746;border-radius:12px;touch-action:none"></canvas>
+            <canvas id="texture-canvas" width="2048" height="2048" style="width:100%;max-height:480px;object-fit:contain;background:#121521;border:1px solid #343746;border-radius:12px;touch-action:none"></canvas><div class="studio-status" id="texture-status">Canvas 2048 × 2048 · اختر أداة ثم اسحب داخل مساحة العمل.</div>
           </div>
 <div class="studio-actions"><button class="studio-btn" data-export="sky">تصدير SKY فقط</button></div>
         </div>
@@ -1341,16 +1341,33 @@ def addons_studio():
       ['citizen-weather','citizen-mode','citizen-sample','citizen-intensity','citizen-custom',...cloudIds].forEach(id=>$(id).addEventListener('input',()=>{drawCitizen();saveDraft()}));
       $('citizen-reset').addEventListener('click',()=>{const defaults=['#e45b50','#3d253d','#806070','#572c45','#ed9a83','#ffd2a8','#6b5368','#40364d','#e7c7c5','#d9b9c5','#f2d8d0','#fff0e8'];cloudIds.forEach((id,i)=>$(id).value=defaults[i]);$('citizen-intensity').value=80;$('citizen-weather').value='EXTRAS';drawCitizen();saveDraft()});
       $('citizen-export').addEventListener('click',()=>{const payload={weather:value('citizen-weather'),mode:value('citizen-mode'),sample:value('citizen-sample'),intensity:value('citizen-intensity'),custom:$('citizen-custom').checked,colors:cloudIds.map(id=>$(id).value)};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='3EN-Citizen-settings.json';a.click();URL.revokeObjectURL(url)});
-      const tex=$('texture-canvas'),tx=tex.getContext('2d'),undo=[],redo=[];let tool='paint',drawing=false,last=null;
-      function snapshot(){undo.push(tx.getImageData(0,0,tex.width,tex.height));if(undo.length>20)undo.shift();redo.length=0}
+      const tex=$('texture-canvas'),tx=tex.getContext('2d'),undo=[],redo=[];let tool='paint',drawing=false,last=null,cropStart=null,moveBase=null,zoomLevel=1;
+      function snapshot(){undo.push(tx.getImageData(0,0,tex.width,tex.height));if(undo.length>3)undo.shift();redo.length=0}
       tx.fillStyle='#343443';tx.fillRect(0,0,tex.width,tex.height);
       document.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{tool=btn.dataset.tool;document.querySelectorAll('[data-tool]').forEach(b=>b.style.borderColor=b===btn?'#ef4765':'#363949')}));
       $('texture-size').addEventListener('input',()=>{$('texture-size-value').textContent=$('texture-size').value});
       $('texture-image').addEventListener('change',()=>{const f=$('texture-image').files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)){alert('اختر PNG أو JPG أو WebP');return}snapshot();const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{tx.clearRect(0,0,tex.width,tex.height);const scale=Math.min(tex.width/img.width,tex.height/img.height);tx.drawImage(img,(tex.width-img.width*scale)/2,(tex.height-img.height*scale)/2,img.width*scale,img.height*scale);URL.revokeObjectURL(url)};img.src=url});
       function point(e){const r=tex.getBoundingClientRect();return {x:(e.clientX-r.left)*tex.width/r.width,y:(e.clientY-r.top)*tex.height/r.height}}
-      tex.addEventListener('pointerdown',e=>{drawing=true;last=point(e);snapshot();if(tool==='fill'){tx.fillStyle=$('texture-color').value;tx.fillRect(0,0,tex.width,tex.height);drawing=false}else if(tool==='crop'){tx.clearRect(0,0,tex.width,tex.height);drawing=false}});
-      tex.addEventListener('pointermove',e=>{if(!drawing||tool==='move'||tool==='zoom')return;const p=point(e);tx.save();tx.lineCap='round';tx.lineJoin='round';tx.lineWidth=+$('texture-size').value;tx.strokeStyle=tool==='eraser'?'rgba(0,0,0,1)':$('texture-color').value;tx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';tx.beginPath();tx.moveTo(last.x,last.y);tx.lineTo(p.x,p.y);tx.stroke();tx.restore();last=p});
-      ['pointerup','pointercancel','pointerleave'].forEach(ev=>tex.addEventListener(ev,()=>{drawing=false;last=null}));
+      tex.addEventListener('pointerdown',e=>{
+        drawing=true;last=point(e);snapshot();
+        if(tool==='fill'){tx.fillStyle=$('texture-color').value;tx.fillRect(0,0,tex.width,tex.height);drawing=false;$('texture-status').textContent='تمت تعبئة مساحة العمل باللون المحدد.'}
+        else if(tool==='crop'){cropStart=last;$('texture-status').textContent='اسحب لتحديد مساحة القص ثم ارفع المؤشر.'}
+        else if(tool==='move'){moveBase=tx.getImageData(0,0,tex.width,tex.height);$('texture-status').textContent='اسحب لتحريك محتوى الخامة.'}
+        else if(tool==='zoom'){zoomLevel=Math.min(2.5,zoomLevel+.25);tex.style.transform='scale('+zoomLevel+')';drawing=false;$('texture-status').textContent='Zoom: '+Math.round(zoomLevel*100)+'%'}
+      });
+      tex.addEventListener('pointermove',e=>{
+        if(!drawing)return;const p=point(e);
+        if(tool==='crop'||tool==='move'){last=p;return}
+        if(tool!=='paint'&&tool!=='eraser')return;
+        tx.save();tx.lineCap='round';tx.lineJoin='round';tx.lineWidth=+$('texture-size').value;tx.strokeStyle=tool==='eraser'?'rgba(0,0,0,1)':$('texture-color').value;tx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';tx.beginPath();tx.moveTo(last.x,last.y);tx.lineTo(p.x,p.y);tx.stroke();tx.restore();last=p
+      });
+      function finishTexture(e){
+        if(!drawing)return;const p=point(e);
+        if(tool==='crop'&&cropStart){const x=Math.max(0,Math.min(cropStart.x,p.x)),y=Math.max(0,Math.min(cropStart.y,p.y)),w=Math.abs(p.x-cropStart.x),h=Math.abs(p.y-cropStart.y);if(w>8&&h>8){const temp=document.createElement('canvas');temp.width=w;temp.height=h;temp.getContext('2d').putImageData(tx.getImageData(x,y,w,h),0,0);tx.clearRect(0,0,tex.width,tex.height);tx.drawImage(temp,0,0,w,h,0,0,tex.width,tex.height);$('texture-status').textContent='تم قص وتكبير المنطقة المحددة لتملأ مساحة العمل.'}else $('texture-status').textContent='منطقة القص صغيرة جدًا.'}
+        if(tool==='move'&&moveBase){tx.clearRect(0,0,tex.width,tex.height);tx.putImageData(moveBase,Math.round(p.x-last.x),Math.round(p.y-last.y));moveBase=null}
+        drawing=false;last=null;cropStart=null
+      }
+      ['pointerup','pointercancel','pointerleave'].forEach(ev=>tex.addEventListener(ev,finishTexture));
       $('texture-clear').addEventListener('click',()=>{snapshot();tx.clearRect(0,0,tex.width,tex.height)});
       $('texture-undo').addEventListener('click',()=>{if(undo.length){redo.push(tx.getImageData(0,0,tex.width,tex.height));tx.putImageData(undo.pop(),0,0)}});
       $('texture-redo').addEventListener('click',()=>{if(redo.length){undo.push(tx.getImageData(0,0,tex.width,tex.height));tx.putImageData(redo.pop(),0,0)}});
