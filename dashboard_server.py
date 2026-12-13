@@ -31,6 +31,7 @@ from pathlib import Path
 
 from flask import Flask, abort, flash, g, has_app_context, redirect, render_template_string, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
+from fivem_export import build_fivem_resource_archive
 
 APP_DIR = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
@@ -725,8 +726,8 @@ def permission_required(field):
 
 BASE = """
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3EN INSPECT</title><link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-<style>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');:root{color-scheme:dark;--red:#ff304f;--muted:#9ca3b5}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 0%,#30101d,transparent 38%),radial-gradient(ellipse at 100% 20%,#151d38,transparent 34%),#08090e;color:#f5f6fb;font:14px Inter,Segoe UI,Tahoma,Arial,sans-serif;direction:rtl;text-align:right}.brand-logo{width:34px;height:34px;object-fit:contain;vertical-align:middle;margin-inline-end:10px;border-radius:9px;box-shadow:0 0 18px #ff304f22}header{position:sticky;top:0;z-index:5;padding:18px 4vw;background:rgba(8,9,14,.9);backdrop-filter:blur(16px);border-bottom:1px solid #49202b;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}h1{margin:0;color:#fff;font-size:20px;font-weight:900;letter-spacing:1.5px}h1:before{content:'◈';color:var(--red);margin-right:10px}small,.muted{color:var(--muted)}.wrap{max-width:1240px;margin:30px auto;padding:0 20px}nav{display:flex;gap:6px;flex-wrap:wrap}nav a,.btn{color:#fff;text-decoration:none;background:linear-gradient(135deg,#b71f3b,#6e1427);border:1px solid #ffffff19;border-radius:10px;padding:10px 14px;display:inline-block;margin:3px;cursor:pointer;font:600 12px Inter,Arial;transition:.15s}nav a:hover,.btn:hover{filter:brightness(1.2);transform:translateY(-1px)}.card{background:linear-gradient(145deg,#181a24f5,#0d0e15f5);border:1px solid #ffffff12;border-radius:18px;padding:22px;margin:14px 0;overflow:auto;box-shadow:0 12px 36px #0003}h2{margin:0 0 14px;font-size:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.metric{font-size:32px;color:#ff4965;font-weight:900;margin:8px 0}input,select,textarea{background:#0b0c12;border:1px solid #343746;color:#fff;border-radius:10px;padding:12px;margin:6px 0;width:100%;outline:none}input:focus,select:focus,textarea:focus{border-color:#ff4965;box-shadow:0 0 0 3px #ff49651f}label{display:block;color:#c0c4d2;margin-top:10px}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:right;padding:13px;border-bottom:1px solid #ffffff12;vertical-align:top}th{color:#ff7084;font-size:11px;text-transform:uppercase;letter-spacing:.7px}.notice{padding:13px 16px;background:#9d163033;border:1px solid #ff49652e;border-radius:12px;margin:12px 0}.danger{color:#ff727c}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0c12;padding:16px;border-radius:12px;border:1px solid #ffffff12}a{color:#ff8091}@media(max-width:650px){header{padding:16px}.wrap{padding:0 12px;margin:18px auto}.card{padding:16px}h1{font-size:16px}}</style><style>body{background:#07080d;background-image:radial-gradient(ellipse at 12% -10%,#35101d 0,transparent 42%),radial-gradient(ellipse at 95% 8%,#171326 0,transparent 35%);letter-spacing:.1px}header{padding:16px clamp(16px,4vw,56px);border-bottom:1px solid #ffffff12;background:rgba(7,8,13,.88)}h1{font-size:18px;letter-spacing:2px}h1:before{content:'◉';display:inline-grid;place-items:center;width:31px;height:31px;margin-right:11px;border-radius:50%;border:2px solid #ff3656;color:#ff3656;font-size:18px;box-shadow:0 0 18px #ff304f25}.wrap{max-width:1440px;margin:26px auto;padding:0 26px}nav a{background:#11131c;border:1px solid #ffffff12;color:#c9cbd5;border-radius:9px;padding:10px 13px}nav a:hover{background:#27121a;border-color:#612236;color:#fff}.language-toggle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:3px 0;padding:10px 15px;min-height:40px;border:1px solid #743044;border-radius:10px;background:linear-gradient(135deg,#24131b,#11131c);color:#fff;font:700 12px Inter,Arial;letter-spacing:.2px;cursor:pointer;transition:.18s;box-shadow:0 5px 18px #0003}.language-toggle:hover{border-color:#ff4965;background:linear-gradient(135deg,#351522,#171923);transform:translateY(-1px)}.language-icon{display:grid;place-items:center;width:21px;height:21px;border-radius:6px;background:#ff304f20;color:#ff8295;font-size:13px;font-weight:900}@media(max-width:720px){header{align-items:flex-start}header>div{flex:1 1 100%}header nav{order:3;width:100%}.language-toggle{order:2;position:absolute;top:13px;right:14px;padding:8px 11px;min-height:36px}body[dir="ltr"] .language-toggle{right:14px;left:auto}}.card{background:linear-gradient(145deg,rgba(21,23,33,.96),rgba(12,13,19,.98));border:1px solid #ffffff10;border-radius:17px;padding:24px;box-shadow:0 16px 45px #0002}.metric{color:#ff536d;font-size:35px;letter-spacing:-1px}.grid{gap:16px}.grid>.card{position:relative;min-height:124px}.grid>.card:after{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:#ff304f}h2{font-size:19px;letter-spacing:-.3px}label{font-size:12px;font-weight:600}input,select,textarea{background:#090a10;border-color:#292c38}input:focus,select:focus,textarea:focus{border-color:#a52b43;box-shadow:0 0 0 3px #ff496511}.btn{background:linear-gradient(135deg,#d42b49,#7b172d);border-radius:9px;padding:11px 15px;box-shadow:0 5px 18px #ff304f10}.btn:hover{box-shadow:0 7px 22px #ff304f20}table{border-collapse:separate;border-spacing:0;width:100%;min-width:620px}th{background:#14151e;color:#ff8192;font-size:10px}td{color:#d4d6e0;font-size:12px}tr:hover td{background:#ffffff04}.notice{background:#24111a;border-color:#542033;color:#f5dbe1}.danger{color:#ff7688}pre{color:#d8dbe6;line-height:1.65}.login-shell{max-width:1040px;margin:6vh auto;display:grid;grid-template-columns:1.1fr .9fr;overflow:hidden;border:1px solid #ffffff14;border-radius:24px;background:#0d0e15;box-shadow:0 25px 90px #0008}.login-hero{padding:42px;background:radial-gradient(ellipse at 5% 0%,#461423,transparent 65%),#10111a;display:flex;flex-direction:column;justify-content:space-between;min-height:420px}.login-form{padding:40px 36px}.eyebrow{color:#ff7187;font-size:11px;font-weight:800;letter-spacing:2px}.hero-mark{font-size:64px;font-weight:900;letter-spacing:-5px;color:#fff}.hero-mark span{color:#ff3656}.login-form h2{font-size:26px;margin:8px 0}.login-form .btn{width:100%;margin:18px 0 0;padding:13px}.status-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff14;background:#161822;padding:9px 12px;border-radius:99px;color:#b9bdcb;font-size:11px;width:max-content}.status-pill i{width:7px;height:7px;border-radius:50%;background:#ff526c;display:inline-block}@media(max-width:720px){.login-shell{grid-template-columns:1fr;margin:18px}.login-hero{min-height:220px;padding:26px}.login-form{padding:26px}.hero-mark{font-size:48px}.wrap{padding:0 14px;margin:20px auto}.card{padding:17px}}</style><header><div><h1><img class="brand-logo" src="/static/favicon.svg" alt="3EN Inspect Team">3EN INSPECT</h1><small>منصة الجلسات والتقارير</small></div>
+<title>{% if user and user['is_addons'] and not user['is_inspect'] %}BEV ADDONS{% else %}3EN INSPECT{% endif %}</title><link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<style>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');:root{color-scheme:dark;--red:#ff304f;--muted:#9ca3b5}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 0%,#30101d,transparent 38%),radial-gradient(ellipse at 100% 20%,#151d38,transparent 34%),#08090e;color:#f5f6fb;font:14px Inter,Segoe UI,Tahoma,Arial,sans-serif;direction:rtl;text-align:right}.brand-logo{width:34px;height:34px;object-fit:contain;vertical-align:middle;margin-inline-end:10px;border-radius:9px;box-shadow:0 0 18px #ff304f22}header{position:sticky;top:0;z-index:5;padding:18px 4vw;background:rgba(8,9,14,.9);backdrop-filter:blur(16px);border-bottom:1px solid #49202b;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}h1{margin:0;color:#fff;font-size:20px;font-weight:900;letter-spacing:1.5px}h1:before{content:'◈';color:var(--red);margin-right:10px}small,.muted{color:var(--muted)}.wrap{max-width:1240px;margin:30px auto;padding:0 20px}nav{display:flex;gap:6px;flex-wrap:wrap}nav a,.btn{color:#fff;text-decoration:none;background:linear-gradient(135deg,#b71f3b,#6e1427);border:1px solid #ffffff19;border-radius:10px;padding:10px 14px;display:inline-block;margin:3px;cursor:pointer;font:600 12px Inter,Arial;transition:.15s}nav a:hover,.btn:hover{filter:brightness(1.2);transform:translateY(-1px)}.card{background:linear-gradient(145deg,#181a24f5,#0d0e15f5);border:1px solid #ffffff12;border-radius:18px;padding:22px;margin:14px 0;overflow:auto;box-shadow:0 12px 36px #0003}h2{margin:0 0 14px;font-size:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.metric{font-size:32px;color:#ff4965;font-weight:900;margin:8px 0}input,select,textarea{background:#0b0c12;border:1px solid #343746;color:#fff;border-radius:10px;padding:12px;margin:6px 0;width:100%;outline:none}input:focus,select:focus,textarea:focus{border-color:#ff4965;box-shadow:0 0 0 3px #ff49651f}label{display:block;color:#c0c4d2;margin-top:10px}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:right;padding:13px;border-bottom:1px solid #ffffff12;vertical-align:top}th{color:#ff7084;font-size:11px;text-transform:uppercase;letter-spacing:.7px}.notice{padding:13px 16px;background:#9d163033;border:1px solid #ff49652e;border-radius:12px;margin:12px 0}.danger{color:#ff727c}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0c12;padding:16px;border-radius:12px;border:1px solid #ffffff12}a{color:#ff8091}@media(max-width:650px){header{padding:16px}.wrap{padding:0 12px;margin:18px auto}.card{padding:16px}h1{font-size:16px}}</style><style>body{background:#07080d;background-image:radial-gradient(ellipse at 12% -10%,#35101d 0,transparent 42%),radial-gradient(ellipse at 95% 8%,#171326 0,transparent 35%);letter-spacing:.1px}header{padding:16px clamp(16px,4vw,56px);border-bottom:1px solid #ffffff12;background:rgba(7,8,13,.88)}h1{font-size:18px;letter-spacing:2px}h1:before{content:'◉';display:inline-grid;place-items:center;width:31px;height:31px;margin-right:11px;border-radius:50%;border:2px solid #ff3656;color:#ff3656;font-size:18px;box-shadow:0 0 18px #ff304f25}.wrap{max-width:1440px;margin:26px auto;padding:0 26px}nav a{background:#11131c;border:1px solid #ffffff12;color:#c9cbd5;border-radius:9px;padding:10px 13px}nav a:hover{background:#27121a;border-color:#612236;color:#fff}.language-toggle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:3px 0;padding:10px 15px;min-height:40px;border:1px solid #743044;border-radius:10px;background:linear-gradient(135deg,#24131b,#11131c);color:#fff;font:700 12px Inter,Arial;letter-spacing:.2px;cursor:pointer;transition:.18s;box-shadow:0 5px 18px #0003}.language-toggle:hover{border-color:#ff4965;background:linear-gradient(135deg,#351522,#171923);transform:translateY(-1px)}.language-icon{display:grid;place-items:center;width:21px;height:21px;border-radius:6px;background:#ff304f20;color:#ff8295;font-size:13px;font-weight:900}@media(max-width:720px){header{align-items:flex-start}header>div{flex:1 1 100%}header nav{order:3;width:100%}.language-toggle{order:2;position:absolute;top:13px;right:14px;padding:8px 11px;min-height:36px}body[dir="ltr"] .language-toggle{right:14px;left:auto}}.card{background:linear-gradient(145deg,rgba(21,23,33,.96),rgba(12,13,19,.98));border:1px solid #ffffff10;border-radius:17px;padding:24px;box-shadow:0 16px 45px #0002}.metric{color:#ff536d;font-size:35px;letter-spacing:-1px}.grid{gap:16px}.grid>.card{position:relative;min-height:124px}.grid>.card:after{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:#ff304f}h2{font-size:19px;letter-spacing:-.3px}label{font-size:12px;font-weight:600}input,select,textarea{background:#090a10;border-color:#292c38}input:focus,select:focus,textarea:focus{border-color:#a52b43;box-shadow:0 0 0 3px #ff496511}.btn{background:linear-gradient(135deg,#d42b49,#7b172d);border-radius:9px;padding:11px 15px;box-shadow:0 5px 18px #ff304f10}.btn:hover{box-shadow:0 7px 22px #ff304f20}table{border-collapse:separate;border-spacing:0;width:100%;min-width:620px}th{background:#14151e;color:#ff8192;font-size:10px}td{color:#d4d6e0;font-size:12px}tr:hover td{background:#ffffff04}.notice{background:#24111a;border-color:#542033;color:#f5dbe1}.danger{color:#ff7688}pre{color:#d8dbe6;line-height:1.65}.login-shell{max-width:1040px;margin:6vh auto;display:grid;grid-template-columns:1.1fr .9fr;overflow:hidden;border:1px solid #ffffff14;border-radius:24px;background:#0d0e15;box-shadow:0 25px 90px #0008}.login-hero{padding:42px;background:radial-gradient(ellipse at 5% 0%,#461423,transparent 65%),#10111a;display:flex;flex-direction:column;justify-content:space-between;min-height:420px}.login-form{padding:40px 36px}.eyebrow{color:#ff7187;font-size:11px;font-weight:800;letter-spacing:2px}.hero-mark{font-size:64px;font-weight:900;letter-spacing:-5px;color:#fff}.hero-mark span{color:#ff3656}.login-form h2{font-size:26px;margin:8px 0}.login-form .btn{width:100%;margin:18px 0 0;padding:13px}.status-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff14;background:#161822;padding:9px 12px;border-radius:99px;color:#b9bdcb;font-size:11px;width:max-content}.status-pill i{width:7px;height:7px;border-radius:50%;background:#ff526c;display:inline-block}@media(max-width:720px){.login-shell{grid-template-columns:1fr;margin:18px}.login-hero{min-height:220px;padding:26px}.login-form{padding:26px}.hero-mark{font-size:48px}.wrap{padding:0 14px;margin:20px auto}.card{padding:17px}}</style><header><div><h1><img class="brand-logo" src="/static/favicon.svg" alt="{% if user and user['is_addons'] and not user['is_inspect'] %}BEV Addons{% else %}3EN Inspect Team{% endif %}">{% if user and user['is_addons'] and not user['is_inspect'] %}BEV ADDONS{% else %}3EN INSPECT{% endif %}</h1><small>{% if user and user['is_addons'] and not user['is_inspect'] %}BEV Addons Studio{% else %}منصة الجلسات والتقارير{% endif %}</small></div>
 <nav>{% if user %}{% if user['is_inspect'] %}<a href="{{ url_for('home') }}">INSPECT</a>{% if user['role']=='owner' or user['can_view'] %}<a href="{{ url_for('reports') }}">التقارير</a>{% endif %}{% if user['role'] in ('owner','deputy') %}<a href="{{ url_for('discord_test') }}">اختبار Discord</a>{% endif %}{% if user['role'] in ('owner','deputy','inspector') %}<a href="{{ url_for('sessions_page') }}">الجلسات</a>{% endif %}{% if user['role'] in ('owner','deputy') %}<a href="{{ url_for('users_page') }}">الموظفون والحسابات</a>{% endif %}{% if user['role']=='owner' %}<a href="{{ url_for('audit_page') }}">سجل الأحداث</a>{% endif %}{% endif %}{% if user['is_addons'] %}<a href="{{ url_for('addons_studio') }}">ADDONS</a>{% endif %}<a href="{{ url_for('logout') }}">تسجيل الخروج</a>{% endif %}</nav><button id="language-toggle" class="language-toggle" type="button" aria-label="Switch language" title="Switch language"><span class="language-icon">文</span><span id="language-label">English</span></button></header>
 
 
@@ -1085,29 +1086,58 @@ def addons_studio():
       .studio-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.studio-btn{border:1px solid #ffffff1b;border-radius:10px;padding:11px 15px;background:linear-gradient(135deg,#d32d4b,#78182e);color:white;font-weight:800;cursor:pointer}.studio-btn.secondary{background:#171a25;border-color:#363949;color:#e3e5ec}.studio-btn:disabled{opacity:.55;cursor:wait}
       .studio-hint{font-size:11px;color:#9ca3b5;line-height:1.7}.studio-status{margin-top:12px;padding:11px 13px;background:#111722;border:1px solid #293346;border-radius:10px;color:#cbd5e1;font-size:12px;min-height:40px}
       .studio-export{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:16px;border:1px solid #383044;border-radius:14px;background:#11111a}
-      .studio-pill{display:inline-flex;border:1px solid #383b4b;border-radius:99px;padding:6px 10px;color:#c5c9d6;font-size:10px}
+      .citizen-swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.citizen-swatches label{margin:8px 0!important;background:#0b0d14;border:1px solid #303342;border-radius:10px;padding:9px}.citizen-swatches input{margin-top:6px}.studio-pill{display:inline-flex;border:1px solid #383b4b;border-radius:99px;padding:6px 10px;color:#c5c9d6;font-size:10px}
       @media(max-width:760px){.studio-layout{grid-template-columns:1fr}.studio-title{font-size:24px}}
     </style>
     <section class="studio-hero">
-      <div><div class="studio-kicker">PRIVATE CREATOR WORKSPACE / 3EN</div><div class="studio-title">ADDONS STUDIO <span style="color:#ff4968">PRO</span></div><p class="muted" style="margin:0">كل أداة مستقلة بإعداداتها ومعاينتها وتصديرها الخاص.</p></div>
+      <div><div class="studio-kicker">PRIVATE CREATOR WORKSPACE / BEV</div><div class="studio-title">BEV Addons</div><p class="muted" style="margin:0">كل أداة مستقلة بإعداداتها ومعاينتها وتصديرها الخاص.</p></div>
       <div class="studio-pill">● WORKSPACE READY</div>
     </section>
     <nav class="studio-nav" aria-label="Addon sections">
-      <button class="studio-tab" data-tab="sky" aria-selected="true">01 · SKY MOD</button>
-      <button class="studio-tab" data-tab="environment" aria-selected="false">02 · ENVIRONMENT</button>
-      <button class="studio-tab" data-tab="boxes" aria-selected="false">03 · BOXES</button>
-      <button class="studio-tab" data-tab="fences" aria-selected="false">04 · FENCES</button>
-      <button class="studio-tab" data-tab="sounds" aria-selected="false">05 · SOUND</button>
+      <button class="studio-tab" data-tab="sky" aria-selected="true">☁ CLOUDS / CITIZEN</button>
+      <button class="studio-tab" data-tab="environment" aria-selected="false">ENVIRONMENT</button>
+      <button class="studio-tab" data-tab="boxes" aria-selected="false">BOXES</button>
+      <button class="studio-tab" data-tab="fences" aria-selected="false">FENCES</button>
+      <button class="studio-tab" data-tab="sounds" aria-selected="false">SOUNDS</button>
+      <button class="studio-tab" data-tab="soundlab" aria-selected="false">SOUND LAB</button>
+      <button class="studio-tab" data-tab="mpf" aria-selected="false">MPF EXPLORER</button>
+      <button class="studio-tab" data-tab="key" aria-selected="false">CHANGE KEY</button>
     </nav>
     <section class="studio-panel active" id="panel-sky">
       <div class="studio-layout">
-        <div class="studio-card"><div class="studio-kicker">01 / VISUAL DESIGN</div><h3>Sky Mod Designer</h3><p class="studio-hint">ارفع خلفية السماء، أضف وصفًا أو نصًا متكررًا، وشاهد النتيجة مباشرة.</p>
+        <div class="studio-card"><div class="studio-kicker">CITIZEN STUDIO / CLOUDS · v1.0.5</div><h3>Clouds & Atmosphere</h3><p class="studio-hint">تحكم بالطقس والألوان وشدة الغيوم، وشاهد التغييرات مباشرة في المعاينة.</p>
           <label>صورة السماء</label><input id="sky-file" type="file" accept="image/png,image/jpeg,image/webp">
           <label>وصف التصميم</label><textarea id="sky-description" rows="2" maxlength="300" placeholder="وصف اختياري للتصميم"></textarea>
           <label>النص المتكرر</label><input id="sky-word" maxlength="24" placeholder="BEV">
           <label>حجم النص <span id="sky-size-value">34</span></label><input id="sky-size" type="range" min="14" max="90" value="34">
           <label>شفافية النص <span id="sky-opacity-value">55%</span></label><input id="sky-opacity" type="range" min="10" max="100" value="55">
-          <div class="studio-actions"><button class="studio-btn" data-export="sky">تصدير SKY فقط</button></div>
+          
+          <div class="studio-card" style="margin-top:16px">
+            <div class="studio-kicker">WEATHER / TIMECYCLE</div><h3>Citizen Environment</h3>
+            <label>Weather preset</label><select id="citizen-weather"><option>EXTRAS</option><option>CLEAR</option><option>SMOGGY</option><option>FOGGY</option><option>OVERCAST</option><option>THUNDER</option><option>CLEARING</option><option>NEUTRAL</option><option>SNOW</option><option>BLIZZARD</option></select>
+            <label>Preview mode</label><select id="citizen-mode"><option>WEATHER / TIMECYCLE</option><option>EXTRAS / EXTRAS</option><option>WEATHER / EXTRAS</option></select>
+            <label>Sample</label><select id="citizen-sample"><option>Sample 01</option><option>Sample 05</option><option selected>Sample 10</option><option>Sample 12</option><option>Sample 15</option></select>
+            <label>Cloud intensity <span id="citizen-intensity-value">80%</span></label><input id="citizen-intensity" type="range" min="0" max="100" value="80">
+            <label style="display:flex;align-items:center;gap:8px"><input id="citizen-custom" type="checkbox" checked style="width:auto"> Use custom colors</label>
+            <div class="citizen-swatches">
+              <label>Sun / Horizon <input id="citizen-c1" type="color" value="#e45b50"></label><label>Zenith <input id="citizen-c2" type="color" value="#3d253d"></label>
+              <label>Ambient <input id="citizen-c3" type="color" value="#806070"></label><label>Dark Sunline <input id="citizen-c4" type="color" value="#572c45"></label>
+              <label>Sun Scatter <input id="citizen-c5" type="color" value="#ed9a83"></label><label>Sun Glare <input id="citizen-c6" type="color" value="#ffd2a8"></label>
+              <label>Cloud Base <input id="citizen-c7" type="color" value="#6b5368"></label><label>Cloud Shadow <input id="citizen-c8" type="color" value="#40364d"></label>
+              <label>Small Clouds <input id="citizen-c9" type="color" value="#e7c7c5"></label><label>Cloud Medium <input id="citizen-c10" type="color" value="#d9b9c5"></label>
+              <label>Cloud High <input id="citizen-c11" type="color" value="#f2d8d0"></label><label>Cloud Top <input id="citizen-c12" type="color" value="#fff0e8"></label>
+            </div>
+            <div class="studio-actions"><button class="studio-btn secondary" id="citizen-reset">Reset Citizen</button><button class="studio-btn" id="citizen-export">Export Citizen Settings</button></div>
+          </div>
+          <div class="studio-card" style="margin-top:16px">
+            <div class="studio-kicker">TEXTURE EDITOR</div><h3>Cloud Texture Workspace</h3>
+            <label>Target texture</label><select id="texture-target"><option>Our Clouds Texture</option><option selected>Cloud Texture 100</option></select>
+            <label class="studio-btn secondary" style="display:inline-block">＋ Add Image <input id="texture-image" type="file" accept="image/png,image/jpeg,image/webp" style="display:none"></label>
+            <div class="studio-actions" id="texture-tools"><button class="studio-btn secondary" data-tool="paint">Paint</button><button class="studio-btn secondary" data-tool="fill">Fill</button><button class="studio-btn secondary" data-tool="eraser">Eraser</button><button class="studio-btn secondary" data-tool="move">Move</button><button class="studio-btn secondary" data-tool="zoom">Zoom</button><button class="studio-btn secondary" data-tool="crop">Crop</button><button class="studio-btn secondary" id="texture-undo">Undo</button><button class="studio-btn secondary" id="texture-redo">Redo</button><button class="studio-btn secondary" id="texture-clear">Clear</button></div>
+            <div class="studio-layout" style="grid-template-columns:1fr 1fr;margin-top:12px"><div><label>Brush color</label><input id="texture-color" type="color" value="#e9d9e4"><label>Brush size <span id="texture-size-value">18</span></label><input id="texture-size" type="range" min="1" max="100" value="18"></div><div><label>Canvas resolution</label><div class="studio-status">2048 × 2048 target</div><p class="studio-hint">المعاينة تفاعلية محليًا؛ تصديرها كملف لعبة يحتاج تنسيق الأصول الأصلي.</p></div></div>
+            <canvas id="texture-canvas" width="2048" height="2048" style="width:100%;max-height:480px;object-fit:contain;background:#121521;border:1px solid #343746;border-radius:12px;touch-action:none"></canvas><div class="studio-status" id="texture-status">Canvas 2048 × 2048 · اختر أداة ثم اسحب داخل مساحة العمل.</div>
+          </div>
+<div class="studio-actions"><button class="studio-btn" data-export="sky">تصدير SKY فقط</button></div>
         </div>
         <div class="studio-card"><h3>معاينة السماء</h3><canvas class="studio-preview" id="sky-preview" width="1280" height="720"></canvas><div class="studio-status" id="sky-status">ارفع صورة أو عدّل النص لمشاهدة المعاينة.</div></div>
       </div>
@@ -1156,6 +1186,45 @@ def addons_studio():
         <div class="studio-card"><h3>إدارة الملفات الصوتية</h3><div class="studio-status">كل صوت يحفظ في مجلده الخاص داخل الحزمة: audio/ambient و audio/ui.</div><p class="studio-hint">تأكد من امتلاكك حق استخدام الملفات الصوتية التي ترفعها.</p></div>
       </div>
     </section>
+
+    <section class="studio-panel" id="panel-soundlab">
+      <div class="studio-layout">
+        <div class="studio-card"><div class="studio-kicker">SOUND LAB / AUDIO PREVIEW</div><h3>Audio Test Bench</h3>
+          <label>Import audio file</label><input id="lab-audio-file" type="file" accept="audio/*">
+          <audio id="lab-audio" controls style="width:100%;margin-top:14px"></audio>
+          <label>Master volume <span id="lab-volume-value">80%</span></label><input id="lab-volume" type="range" min="0" max="100" value="80">
+          <label>Playback speed <span id="lab-speed-value">1.00×</span></label><input id="lab-speed" type="range" min="50" max="150" value="100">
+          <p class="studio-hint">معاينة عامة للملفات الصوتية التي تملك حق استخدامها. لا يتم رفع الصوت إلى الخادم في هذه المرحلة.</p>
+        </div>
+        <div class="studio-card"><h3>Waveform Preview</h3><canvas id="lab-waveform" class="studio-preview" width="1280" height="360"></canvas><div class="studio-status" id="lab-status">اختر ملفًا صوتيًا لعرض معلوماته.</div></div>
+      </div>
+    </section>
+    <section class="studio-panel" id="panel-mpf">
+      <div class="studio-layout">
+        <div class="studio-card"><div class="studio-kicker">MPF EXPLORER / FILE INSPECTOR</div><h3>Archive Metadata Viewer</h3>
+          <label>Choose a file to inspect</label><input id="mpf-file" type="file">
+          <p class="studio-hint">يعرض معلومات الملف المحدد فقط. لا يفك تشفير ملفات محمية ولا يتجاوز أنظمة الحماية ولا يعدّل ملفات اللعبة.</p>
+        </div>
+        <div class="studio-card"><h3>File information</h3><div class="studio-status" id="mpf-info">لم يتم اختيار ملف بعد.</div></div>
+      </div>
+    </section>
+    <section class="studio-panel" id="panel-key">
+      <div class="studio-card"><div class="studio-kicker">ACCOUNT / ACCESS</div><h3>Change Key</h3>
+        <p class="studio-hint">إدارة مفاتيح التفعيل مرتبطة بنظام الحسابات والصلاحيات. لا تعرض هذه الصفحة مفتاحك الحالي ولا تغيّره محليًا حتى لا يتم إيهامك بتغيير غير محفوظ.</p>
+        <div class="studio-status">لحماية حسابك، اطلب من مدير BEV Addons تحديث صلاحية الوصول من لوحة الإدارة.</div>
+      </div>
+    </section>
+    <section class="studio-card" style="margin-top:18px">
+      <div class="studio-kicker">FIVEM RESOURCE BUILDER / INSTALL PACKAGE</div>
+      <h3>FiveM + Audio Export</h3>
+      <p class="studio-hint">أنشئ Resource حقيقيًا مع fxmanifest.lua وملفات التشغيل. ارفع أصول اللعبة المترجمة حتى توضع داخل stream، ويمكنك إضافة ملفات الصوت الأصلية أو ملفات الصوت المخصصة المتوافقة.</p>
+      <label>Game assets for stream/ (.ydr, .ydd, .yft, .ytd, .ybn, .ymap, .ytyp, .ycd)</label>
+      <input id="fivem-stream-files" type="file" multiple accept=".ydr,.ydd,.yft,.ytd,.ybn,.ymap,.ytyp,.ycd">
+      <label>Native audio pack (.awc + matching .dat151.rel / .dat54.rel / .dat10.rel)</label>
+      <input id="fivem-native-audio-files" type="file" multiple accept=".awc,.dat151.rel,.dat54.rel,.dat10.rel,.dat15.rel,.dat4.rel">
+      <p class="studio-hint">ملفات MP3/WAV التي ترفعها في Sound Library تُضاف كمشغل NUI داخل FiveM. ملفات الصوت الأصلية لا تتحول تلقائيًا إلى AWC.</p>
+      <div class="studio-actions"><button class="studio-btn" id="export-fivem-resource">Export FiveM Resource + Audio</button></div>
+    </section>
     <section class="studio-export">
       <div><b>FULL PROJECT EXPORT</b><div class="studio-hint">يجمع إعدادات جميع الأقسام والملفات المرفوعة في حزمة واحدة منظمة.</div></div>
       <button class="studio-btn" id="export-all">تصدير المشروع كاملًا ZIP</button>
@@ -1171,14 +1240,14 @@ def addons_studio():
         saveDraft();
       }));
       const configs={
-        sky:['sky-description','sky-word','sky-size','sky-opacity'],
+        sky:['sky-description','sky-word','sky-size','sky-opacity','citizen-weather','citizen-mode','citizen-sample','citizen-intensity','citizen-custom','citizen-c1','citizen-c2','citizen-c3','citizen-c4','citizen-c5','citizen-c6','citizen-c7','citizen-c8','citizen-c9','citizen-c10','citizen-c11','citizen-c12','texture-target','texture-color','texture-size'],
         environment:['env-sky','env-water','env-intensity'],
         boxes:['box-style','box-color','box-accent','box-scale'],
         fences:['fence-color','fence-accent','fence-height'],
         sounds:[]
       };
       const canvases={sky:$('sky-preview'),environment:$('environment-preview'),boxes:$('boxes-preview'),fences:$('fences-preview')};
-      const draftKey='3en-addons-studio-draft-v1';
+      const draftKey='bev-addons-studio-draft-v1';
       let draftNotice='تم تحميل إعداداتك المحفوظة تلقائيًا.';
       try{
         const saved=JSON.parse(localStorage.getItem(draftKey)||'{}');
@@ -1240,29 +1309,94 @@ def addons_studio():
       [['ambient-file','ambient-player'],['ui-file','ui-player']].forEach(([input,player])=>$(input).addEventListener('change',()=>{const f=$(input).files[0];if(f)$(player).src=URL.createObjectURL(f)}));
       function settingsFor(section){
         const ids=section==='all'?Object.values(configs).flat():configs[section]||[];
-        const out={};ids.forEach(id=>{if(id)out[id.replaceAll('-','_')]=$(id).value});return out;
+        const out={};ids.forEach(id=>{if(id){const el=$(id);out[id.replaceAll('-','_')]=el.type==='checkbox'?el.checked:el.value}});return out;
       }
-      async function exportPack(section,button){
+      async function exportPack(section,button,format='source'){
         const status=$('global-status');button.disabled=true;button.textContent='جارٍ تجهيز الحزمة...';
         try{
-          const data=new FormData();data.append('section',section);data.append('settings',JSON.stringify(settingsFor(section)));
+          const data=new FormData();data.append('section',section);data.append('settings',JSON.stringify(settingsFor(section)));data.append('format',format);
+          if(format==='fivem'){
+            for(const file of $('fivem-stream-files').files)data.append('stream_assets',file,file.name);
+            for(const file of $('fivem-native-audio-files').files)data.append('native_audio_assets',file,file.name);
+          }
           const previewSections=section==='all'?['sky','environment','boxes','fences']:[section];
           for(const key of previewSections){if(canvases[key]){const png=await new Promise(resolve=>canvases[key].toBlob(resolve,'image/png'));if(png)data.append('preview_'+key,png,key+'-preview.png')}}
           if(section==='all'||section==='sky'){const f=$('sky-file').files[0];if(f)data.append('sky_image',f)}
+          if(section==='all'||section==='sky'){const texPng=await new Promise(resolve=>tex.toBlob(resolve,'image/png'));if(texPng)data.append('texture_preview',texPng,'cloud-texture-preview.png')}
           if(section==='all'||section==='sounds'){const a=$('ambient-file').files[0],u=$('ui-file').files[0];if(a)data.append('ambient',a);if(u)data.append('ui_sound',u)}
           const response=await fetch('/addons/export',{method:'POST',body:data,credentials:'same-origin'});
           if(!response.ok)throw new Error('فشل التصدير ('+response.status+').');
           const blob=await response.blob();
           if(!blob.size)throw new Error('ملف ZIP فارغ؛ أعد المحاولة.');
           const url=URL.createObjectURL(blob),link=document.createElement('a');
-          link.href=url;link.download='3EN-ADDONS-'+section.toUpperCase()+'.zip';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+          link.href=url;link.download=format==='fivem'?'BEV-FIVEM-RESOURCE.zip':'BEV-ADDONS-'+section.toUpperCase()+'.zip';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
           status.textContent='تم إنشاء ملف '+section.toUpperCase()+' ZIP وبدء تنزيله.';
         }catch(error){status.textContent='تعذر التصدير: '+error.message}
         finally{button.disabled=false;button.textContent=button.dataset.original||'تصدير'}
       }
       document.querySelectorAll('[data-export]').forEach(btn=>{btn.dataset.original=btn.textContent;btn.addEventListener('click',()=>exportPack(btn.dataset.export,btn))});
       const all=$('export-all');all.dataset.original=all.textContent;all.addEventListener('click',()=>exportPack('all',all));
+      const fivem=$('export-fivem-resource');fivem.dataset.original=fivem.textContent;fivem.addEventListener('click',()=>exportPack('all',fivem,'fivem'));
       Object.values(redraw).forEach(fn=>fn());
+      // Citizen Clouds live preview and texture editor.
+      const cloudPreview=document.createElement('canvas');cloudPreview.width=1280;cloudPreview.height=720;
+      cloudPreview.id='citizen-cloud-preview';cloudPreview.className='studio-preview';
+      const skyCanvas=canvases.sky;skyCanvas.parentNode.insertBefore(cloudPreview,skyCanvas.nextSibling);
+      const cloudCtx=cloudPreview.getContext('2d');
+      const cloudIds=Array.from({length:12},(_,i)=>'citizen-c'+(i+1));
+      function drawCitizen(){
+        const w=cloudPreview.width,h=cloudPreview.height,weather=value('citizen-weather'),intensity=+value('citizen-intensity')/100;
+        const colors=cloudIds.map((id)=>$(id).value),custom=$('citizen-custom').checked;
+        const sky=cloudCtx.createLinearGradient(0,0,0,h);sky.addColorStop(0,custom?colors[1]:'#496a91');sky.addColorStop(.62,custom?colors[0]:'#e6a28d');sky.addColorStop(1,'#192234');
+        cloudCtx.fillStyle=sky;cloudCtx.fillRect(0,0,w,h);
+        cloudCtx.globalAlpha=.9;cloudCtx.fillStyle=custom?colors[5]:'#fff0dc';cloudCtx.beginPath();cloudCtx.arc(1030,180,62,0,Math.PI*2);cloudCtx.fill();cloudCtx.globalAlpha=1;
+        for(let i=0;i<18;i++){const x=(i*97+35)%w,y=250+(i%5)*54,rx=95+(i%4)*30,ry=25+(i%3)*15;
+          cloudCtx.globalAlpha=intensity*(.35+(i%4)*.12);cloudCtx.fillStyle=custom?colors[6+(i%6)]:'#dce5f0';
+          cloudCtx.beginPath();cloudCtx.ellipse(x,y,rx,ry,0,0,Math.PI*2);cloudCtx.ellipse(x+rx*.55,y-ry*.3,rx*.62,ry*.8,0,0,Math.PI*2);cloudCtx.fill();}
+        cloudCtx.globalAlpha=1;cloudCtx.fillStyle='#ffffff';cloudCtx.font='700 26px Arial';cloudCtx.fillText('CITIZEN CLOUDS  /  '+weather,32,48);
+        $('citizen-intensity-value').textContent=Math.round(intensity*100)+'%';
+      }
+      ['citizen-weather','citizen-mode','citizen-sample','citizen-intensity','citizen-custom',...cloudIds].forEach(id=>$(id).addEventListener('input',()=>{drawCitizen();saveDraft()}));
+      $('citizen-reset').addEventListener('click',()=>{const defaults=['#e45b50','#3d253d','#806070','#572c45','#ed9a83','#ffd2a8','#6b5368','#40364d','#e7c7c5','#d9b9c5','#f2d8d0','#fff0e8'];cloudIds.forEach((id,i)=>$(id).value=defaults[i]);$('citizen-intensity').value=80;$('citizen-weather').value='EXTRAS';drawCitizen();saveDraft()});
+      $('citizen-export').addEventListener('click',()=>{const payload={weather:value('citizen-weather'),mode:value('citizen-mode'),sample:value('citizen-sample'),intensity:value('citizen-intensity'),custom:$('citizen-custom').checked,colors:cloudIds.map(id=>$(id).value)};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='BEV-Citizen-settings.json';a.click();URL.revokeObjectURL(url)});
+      const tex=$('texture-canvas'),tx=tex.getContext('2d'),undo=[],redo=[];let tool='paint',drawing=false,last=null,cropStart=null,moveBase=null,moveOrigin=null,zoomLevel=1;
+      function snapshot(){undo.push(tx.getImageData(0,0,tex.width,tex.height));if(undo.length>3)undo.shift();redo.length=0}
+      tx.fillStyle='#343443';tx.fillRect(0,0,tex.width,tex.height);
+      document.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{tool=btn.dataset.tool;document.querySelectorAll('[data-tool]').forEach(b=>b.style.borderColor=b===btn?'#ef4765':'#363949')}));
+      $('texture-size').addEventListener('input',()=>{$('texture-size-value').textContent=$('texture-size').value});
+      $('texture-image').addEventListener('change',()=>{const f=$('texture-image').files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)){alert('اختر PNG أو JPG أو WebP');return}snapshot();const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{tx.clearRect(0,0,tex.width,tex.height);const scale=Math.min(tex.width/img.width,tex.height/img.height);tx.drawImage(img,(tex.width-img.width*scale)/2,(tex.height-img.height*scale)/2,img.width*scale,img.height*scale);URL.revokeObjectURL(url)};img.src=url});
+      function point(e){const r=tex.getBoundingClientRect();return {x:(e.clientX-r.left)*tex.width/r.width,y:(e.clientY-r.top)*tex.height/r.height}}
+      tex.addEventListener('pointerdown',e=>{
+        drawing=true;last=point(e);snapshot();
+        if(tool==='fill'){tx.fillStyle=$('texture-color').value;tx.fillRect(0,0,tex.width,tex.height);drawing=false;$('texture-status').textContent='تمت تعبئة مساحة العمل باللون المحدد.'}
+        else if(tool==='crop'){cropStart=last;$('texture-status').textContent='اسحب لتحديد مساحة القص ثم ارفع المؤشر.'}
+        else if(tool==='move'){moveBase=tx.getImageData(0,0,tex.width,tex.height);moveOrigin={x:last.x,y:last.y};$('texture-status').textContent='اسحب لتحريك محتوى الخامة.'}
+        else if(tool==='zoom'){zoomLevel=Math.min(2.5,zoomLevel+.25);tex.style.transform='scale('+zoomLevel+')';drawing=false;$('texture-status').textContent='Zoom: '+Math.round(zoomLevel*100)+'%'}
+      });
+      tex.addEventListener('pointermove',e=>{
+        if(!drawing)return;const p=point(e);
+        if(tool==='crop'||tool==='move'){last=p;return}
+        if(tool!=='paint'&&tool!=='eraser')return;
+        tx.save();tx.lineCap='round';tx.lineJoin='round';tx.lineWidth=+$('texture-size').value;tx.strokeStyle=tool==='eraser'?'rgba(0,0,0,1)':$('texture-color').value;tx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';tx.beginPath();tx.moveTo(last.x,last.y);tx.lineTo(p.x,p.y);tx.stroke();tx.restore();last=p
+      });
+      function finishTexture(e){
+        if(!drawing)return;const p=point(e);
+        if(tool==='crop'&&cropStart){const x=Math.max(0,Math.min(cropStart.x,p.x)),y=Math.max(0,Math.min(cropStart.y,p.y)),w=Math.abs(p.x-cropStart.x),h=Math.abs(p.y-cropStart.y);if(w>8&&h>8){const temp=document.createElement('canvas');temp.width=w;temp.height=h;temp.getContext('2d').putImageData(tx.getImageData(x,y,w,h),0,0);tx.clearRect(0,0,tex.width,tex.height);tx.drawImage(temp,0,0,w,h,0,0,tex.width,tex.height);$('texture-status').textContent='تم قص وتكبير المنطقة المحددة لتملأ مساحة العمل.'}else $('texture-status').textContent='منطقة القص صغيرة جدًا.'}
+        if(tool==='move'&&moveBase){tx.clearRect(0,0,tex.width,tex.height);tx.putImageData(moveBase,Math.round(p.x-moveOrigin.x),Math.round(p.y-moveOrigin.y));moveBase=null;moveOrigin=null}
+        drawing=false;last=null;cropStart=null
+      }
+      ['pointerup','pointercancel','pointerleave'].forEach(ev=>tex.addEventListener(ev,finishTexture));
+      $('texture-clear').addEventListener('click',()=>{snapshot();tx.clearRect(0,0,tex.width,tex.height)});
+      $('texture-undo').addEventListener('click',()=>{if(undo.length){redo.push(tx.getImageData(0,0,tex.width,tex.height));tx.putImageData(undo.pop(),0,0)}});
+      $('texture-redo').addEventListener('click',()=>{if(redo.length){undo.push(tx.getImageData(0,0,tex.width,tex.height));tx.putImageData(redo.pop(),0,0)}});
+      drawCitizen();
+      const labAudio=$('lab-audio'),labWave=$('lab-waveform'),labCtx=labWave.getContext('2d');
+      $('lab-audio-file').addEventListener('change',async()=>{const f=$('lab-audio-file').files[0];if(!f)return;labAudio.src=URL.createObjectURL(f);$('lab-status').textContent=f.name+' · '+(f.size/1024/1024).toFixed(2)+' MB · '+(f.type||'unknown type')+' · decoding waveform…';labCtx.clearRect(0,0,labWave.width,labWave.height);try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw new Error('Web Audio unavailable');const ac=new AudioCtx(),buffer=await ac.decodeAudioData(await f.arrayBuffer()),samples=buffer.getChannelData(0),step=Math.max(1,Math.floor(samples.length/labWave.width));labCtx.strokeStyle='#e85a78';labCtx.lineWidth=2;labCtx.beginPath();for(let x=0;x<labWave.width;x++){let peak=0;for(let j=0;j<step&&x*step+j<samples.length;j++)peak=Math.max(peak,Math.abs(samples[x*step+j]));const amp=peak*(labWave.height*.44),mid=labWave.height/2;labCtx.moveTo(x,mid-amp);labCtx.lineTo(x,mid+amp)}labCtx.stroke();$('lab-status').textContent=f.name+' · '+buffer.duration.toFixed(2)+' sec · '+buffer.numberOfChannels+' channel(s) · waveform ready';await ac.close()}catch(err){$('lab-status').textContent=f.name+' · تعذر تحليل الموجة في هذا المتصفح؛ يمكن تشغيل الملف من المشغل.'}});
+      $('lab-volume').addEventListener('input',()=>{labAudio.volume=+$('lab-volume').value/100;$('lab-volume-value').textContent=$('lab-volume').value+'%'});
+      $('lab-speed').addEventListener('input',()=>{labAudio.playbackRate=+$('lab-speed').value/100;$('lab-speed-value').textContent=labAudio.playbackRate.toFixed(2)+'×'});
+      $('mpf-file').addEventListener('change',()=>{const f=$('mpf-file').files[0];if(!f)return;$('mpf-info').textContent='Name: '+f.name+' | Size: '+f.size.toLocaleString()+' bytes | Type: '+(f.type||'unknown')+' | Last modified: '+new Date(f.lastModified).toLocaleString()});
+
+
       $('global-status').textContent=draftNotice+' ملفات الصور والصوت لا تُحفظ داخل المتصفح؛ أعد رفعها قبل التصدير إذا حدّثت الصفحة.';
     })();
     </script>
@@ -1274,6 +1408,8 @@ def addons_export():
     user = current_user()
     if not user or not user["is_addons"]:
         abort(403)
+    if request.content_length and request.content_length > 128 * 1024 * 1024:
+        abort(413, "FiveM export request exceeds 128 MB")
     from io import BytesIO
     from zipfile import ZipFile, ZIP_DEFLATED
     from werkzeug.utils import secure_filename
@@ -1291,7 +1427,7 @@ def addons_export():
         abort(400, "Settings must be an object")
 
     allowed_keys = {
-        "sky": {"sky_description", "sky_word", "sky_size", "sky_opacity"},
+        "sky": {"sky_description", "sky_word", "sky_size", "sky_opacity", "citizen_weather", "citizen_mode", "citizen_sample", "citizen_intensity", "citizen_custom", "citizen_c1", "citizen_c2", "citizen_c3", "citizen_c4", "citizen_c5", "citizen_c6", "citizen_c7", "citizen_c8", "citizen_c9", "citizen_c10", "citizen_c11", "citizen_c12", "texture_target", "texture_color", "texture_size"},
         "environment": {"env_sky", "env_water", "env_intensity"},
         "boxes": {"box_style", "box_color", "box_accent", "box_scale"},
         "fences": {"fence_color", "fence_accent", "fence_height"},
@@ -1300,6 +1436,7 @@ def addons_export():
     selected = set().union(*(allowed_keys[k] for k in allowed_keys)) if section == "all" else allowed_keys.get(section, set())
     settings = {key: str(value)[:500] for key, value in raw_settings.items() if key in selected}
     files = {}
+    source_audio = {}
 
     def read_upload(field, max_bytes, allowed_mimes):
         upload = request.files.get(field)
@@ -1333,6 +1470,14 @@ def addons_export():
             files[preview_section + "/" + preview_section + "-preview.png"] = preview_data
 
     if section in ("sky", "all"):
+        texture_preview = request.files.get("texture_preview")
+        if texture_preview:
+            if texture_preview.mimetype != "image/png":
+                abort(415, "Texture preview must be PNG")
+            texture_data = texture_preview.read(16 * 1024 * 1024 + 1)
+            if len(texture_data) > 16 * 1024 * 1024 or not texture_data.startswith(b"\x89PNG\r\n\x1a\n"):
+                abort(413, "Invalid or oversized texture preview")
+            files["textures/cloud-texture-preview.png"] = texture_data
         image = read_upload("sky_image", 8 * 1024 * 1024, {"image/png", "image/jpeg", "image/webp"})
         if image:
             files["sky/" + image[0]] = image[1]
@@ -1344,6 +1489,59 @@ def addons_export():
             })
             if audio:
                 files[folder + "/" + audio[0]] = audio[1]
+                source_audio["ambient" if field == "ambient" else "ui"] = audio
+
+    export_format = (request.form.get("format") or "source").strip().lower()
+    if export_format not in {"source", "fivem"}:
+        abort(400, "Unknown export format")
+    if export_format == "fivem":
+        stream_uploads = []
+        native_audio_uploads = []
+        total_upload_bytes = sum(len(item[1]) for item in source_audio.values())
+        stream_extensions = {".ydr", ".ydd", ".yft", ".ytd", ".ybn", ".ymap", ".ytyp", ".ycd"}
+        native_audio_suffixes = (".awc", ".dat151.rel", ".dat54.rel", ".dat10.rel", ".dat15.rel", ".dat4.rel")
+        for field, destination, allowed in (
+            ("stream_assets", stream_uploads, stream_extensions),
+            ("native_audio_assets", native_audio_uploads, native_audio_suffixes),
+        ):
+            for upload in request.files.getlist(field):
+                if not upload or not upload.filename:
+                    continue
+                safe_name = secure_filename(upload.filename)[:100] or "asset.bin"
+                lower_name = safe_name.lower()
+                valid = lower_name.endswith(tuple(allowed)) if field == "native_audio_assets" else Path(lower_name).suffix in allowed
+                if not valid:
+                    abort(415, "Unsupported file extension: " + safe_name)
+                data = upload.read(32 * 1024 * 1024 + 1)
+                if len(data) > 32 * 1024 * 1024:
+                    abort(413, "File too large: " + safe_name)
+                total_upload_bytes += len(data)
+                if total_upload_bytes > 64 * 1024 * 1024:
+                    abort(413, "FiveM export upload total exceeds 64 MB")
+                destination.append((safe_name, data))
+        source_files = {
+            "ambient": source_audio.get("ambient"),
+            "ui": source_audio.get("ui"),
+            "previews": {
+                path.rsplit("/", 1)[-1]: data
+                for path, data in files.items() if path.startswith(("sky/", "environment/", "boxes/", "fences/"))
+            },
+            "source_assets": {
+                path.rsplit("/", 1)[-1]: data
+                for path, data in files.items() if path.startswith(("textures/", "sky/"))
+            },
+        }
+        try:
+            resource_archive = build_fivem_resource_archive(
+                settings, source_files, stream_uploads, native_audio_uploads
+            )
+        except ValueError as exc:
+            abort(400, str(exc))
+        log_action(user["username"], "exported FiveM resource and dual audio staging package")
+        return send_file(
+            resource_archive, mimetype="application/zip", as_attachment=True,
+            download_name="BEV-FIVEM-RESOURCE.zip"
+        )
 
     archive = BytesIO()
     section_keys = {
@@ -1361,14 +1559,14 @@ def addons_export():
                 if key in section_keys[exported_section]
             }
             bundle.writestr("settings/" + exported_section + ".json", json.dumps({
-                "project": "3EN ADDONS STUDIO",
+                "project": "BEV Addons",
                 "section": exported_section,
                 "settings": section_settings,
             }, ensure_ascii=False, indent=2))
         for path, data in files.items():
             bundle.writestr(path, data)
         bundle.writestr("manifest.json", json.dumps({
-            "project": "3EN ADDONS STUDIO",
+            "project": "BEV Addons",
             "export": section,
             "sections": exported_sections,
             "files": sorted(list(files.keys()) + [
@@ -1378,21 +1576,21 @@ def addons_export():
         }, ensure_ascii=False, indent=2))
         if section == "all":
             bundle.writestr("README.txt",
-                "3EN ADDONS STUDIO - FULL SOURCE PACK\n"
+                "BEV Addons - FULL SOURCE PACK\n"
                 "Open manifest.json to see the included files. Each tool has its own settings JSON.\n"
                 "Visual previews, optional sky image, and optional ambient/UI audio are stored in separate folders.\n"
                 "This is an organized configuration/source pack, not a ready-to-install GTA V/FiveM resource.\n"
                 "You must provide compatible game assets and implement the settings in your own resource.\n")
         else:
             bundle.writestr("README.txt",
-                "3EN ADDONS STUDIO - " + section.upper() + " EXPORT\n"
+                "BEV Addons - " + section.upper() + " EXPORT\n"
                 "Includes this section's settings JSON, manifest, and any supported uploaded files or preview.\n"
                 "This is a source/configuration pack, not a ready-to-install GTA V/FiveM resource.\n")
     archive.seek(0)
     log_action(user["username"], "exported addons " + section + " source pack")
     return send_file(
         archive, mimetype="application/zip", as_attachment=True,
-        download_name="3EN-ADDONS-" + section.upper() + ".zip"
+        download_name="BEV-ADDONS-" + section.upper() + ".zip"
     )
 
 @app.route("/")
