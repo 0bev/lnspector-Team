@@ -1085,7 +1085,7 @@ def addons_studio():
       .studio-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.studio-btn{border:1px solid #ffffff1b;border-radius:10px;padding:11px 15px;background:linear-gradient(135deg,#d32d4b,#78182e);color:white;font-weight:800;cursor:pointer}.studio-btn.secondary{background:#171a25;border-color:#363949;color:#e3e5ec}.studio-btn:disabled{opacity:.55;cursor:wait}
       .studio-hint{font-size:11px;color:#9ca3b5;line-height:1.7}.studio-status{margin-top:12px;padding:11px 13px;background:#111722;border:1px solid #293346;border-radius:10px;color:#cbd5e1;font-size:12px;min-height:40px}
       .studio-export{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:16px;border:1px solid #383044;border-radius:14px;background:#11111a}
-      .studio-pill{display:inline-flex;border:1px solid #383b4b;border-radius:99px;padding:6px 10px;color:#c5c9d6;font-size:10px}
+      .citizen-swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.citizen-swatches label{margin:8px 0!important;background:#0b0d14;border:1px solid #303342;border-radius:10px;padding:9px}.citizen-swatches input{margin-top:6px}.studio-pill{display:inline-flex;border:1px solid #383b4b;border-radius:99px;padding:6px 10px;color:#c5c9d6;font-size:10px}
       @media(max-width:760px){.studio-layout{grid-template-columns:1fr}.studio-title{font-size:24px}}
     </style>
     <section class="studio-hero">
@@ -1093,21 +1093,47 @@ def addons_studio():
       <div class="studio-pill">● WORKSPACE READY</div>
     </section>
     <nav class="studio-nav" aria-label="Addon sections">
-      <button class="studio-tab" data-tab="sky" aria-selected="true">01 · SKY MOD</button>
+      <button class="studio-tab" data-tab="sky" aria-selected="true">☁ CLOUDS / CITIZEN</button>
       <button class="studio-tab" data-tab="environment" aria-selected="false">02 · ENVIRONMENT</button>
       <button class="studio-tab" data-tab="boxes" aria-selected="false">03 · BOXES</button>
       <button class="studio-tab" data-tab="fences" aria-selected="false">04 · FENCES</button>
-      <button class="studio-tab" data-tab="sounds" aria-selected="false">05 · SOUND</button>
+      <button class="studio-tab" data-tab="sounds" aria-selected="false">SOUNDS</button>
     </nav>
     <section class="studio-panel active" id="panel-sky">
       <div class="studio-layout">
-        <div class="studio-card"><div class="studio-kicker">01 / VISUAL DESIGN</div><h3>Sky Mod Designer</h3><p class="studio-hint">ارفع خلفية السماء، أضف وصفًا أو نصًا متكررًا، وشاهد النتيجة مباشرة.</p>
+        <div class="studio-card"><div class="studio-kicker">CITIZEN STUDIO / CLOUDS</div><h3>Clouds & Atmosphere</h3><p class="studio-hint">تحكم بالطقس والألوان وشدة الغيوم، وشاهد التغييرات مباشرة في المعاينة.</p>
           <label>صورة السماء</label><input id="sky-file" type="file" accept="image/png,image/jpeg,image/webp">
           <label>وصف التصميم</label><textarea id="sky-description" rows="2" maxlength="300" placeholder="وصف اختياري للتصميم"></textarea>
           <label>النص المتكرر</label><input id="sky-word" maxlength="24" placeholder="BEV">
           <label>حجم النص <span id="sky-size-value">34</span></label><input id="sky-size" type="range" min="14" max="90" value="34">
           <label>شفافية النص <span id="sky-opacity-value">55%</span></label><input id="sky-opacity" type="range" min="10" max="100" value="55">
-          <div class="studio-actions"><button class="studio-btn" data-export="sky">تصدير SKY فقط</button></div>
+          
+          <div class="studio-card" style="margin-top:16px">
+            <div class="studio-kicker">WEATHER / TIMECYCLE</div><h3>Citizen Environment</h3>
+            <label>Weather preset</label><select id="citizen-weather"><option>EXTRAS</option><option>CLEAR</option><option>SMOGGY</option><option>FOGGY</option><option>OVERCAST</option><option>THUNDER</option><option>CLEARING</option><option>NEUTRAL</option><option>SNOW</option><option>BLIZZARD</option></select>
+            <label>Preview mode</label><select id="citizen-mode"><option>WEATHER / TIMECYCLE</option><option>EXTRAS / EXTRAS</option><option>WEATHER / EXTRAS</option></select>
+            <label>Sample</label><select id="citizen-sample"><option>Sample 01</option><option>Sample 05</option><option selected>Sample 10</option><option>Sample 12</option><option>Sample 15</option></select>
+            <label>Cloud intensity <span id="citizen-intensity-value">80%</span></label><input id="citizen-intensity" type="range" min="0" max="100" value="80">
+            <label style="display:flex;align-items:center;gap:8px"><input id="citizen-custom" type="checkbox" checked style="width:auto"> Use custom colors</label>
+            <div class="citizen-swatches">
+              <label>Sun / Horizon <input id="citizen-c1" type="color" value="#e45b50"></label><label>Zenith <input id="citizen-c2" type="color" value="#3d253d"></label>
+              <label>Ambient <input id="citizen-c3" type="color" value="#806070"></label><label>Dark Sunline <input id="citizen-c4" type="color" value="#572c45"></label>
+              <label>Sun Scatter <input id="citizen-c5" type="color" value="#ed9a83"></label><label>Sun Glare <input id="citizen-c6" type="color" value="#ffd2a8"></label>
+              <label>Cloud Base <input id="citizen-c7" type="color" value="#6b5368"></label><label>Cloud Shadow <input id="citizen-c8" type="color" value="#40364d"></label>
+              <label>Small Clouds <input id="citizen-c9" type="color" value="#e7c7c5"></label><label>Cloud Medium <input id="citizen-c10" type="color" value="#d9b9c5"></label>
+              <label>Cloud High <input id="citizen-c11" type="color" value="#f2d8d0"></label><label>Cloud Top <input id="citizen-c12" type="color" value="#fff0e8"></label>
+            </div>
+            <div class="studio-actions"><button class="studio-btn secondary" id="citizen-reset">Reset Citizen</button><button class="studio-btn" id="citizen-export">Export Citizen Settings</button></div>
+          </div>
+          <div class="studio-card" style="margin-top:16px">
+            <div class="studio-kicker">TEXTURE EDITOR</div><h3>Cloud Texture Workspace</h3>
+            <label>Target texture</label><select id="texture-target"><option>Our Clouds Texture</option><option selected>Cloud Texture 100</option></select>
+            <label class="studio-btn secondary" style="display:inline-block">＋ Add Image <input id="texture-image" type="file" accept="image/png,image/jpeg,image/webp" style="display:none"></label>
+            <div class="studio-actions" id="texture-tools"><button class="studio-btn secondary" data-tool="paint">Paint</button><button class="studio-btn secondary" data-tool="fill">Fill</button><button class="studio-btn secondary" data-tool="eraser">Eraser</button><button class="studio-btn secondary" data-tool="move">Move</button><button class="studio-btn secondary" data-tool="zoom">Zoom</button><button class="studio-btn secondary" data-tool="crop">Crop</button><button class="studio-btn secondary" id="texture-undo">Undo</button><button class="studio-btn secondary" id="texture-redo">Redo</button><button class="studio-btn secondary" id="texture-clear">Clear</button></div>
+            <div class="studio-layout" style="grid-template-columns:1fr 1fr;margin-top:12px"><div><label>Brush color</label><input id="texture-color" type="color" value="#e9d9e4"><label>Brush size <span id="texture-size-value">18</span></label><input id="texture-size" type="range" min="1" max="100" value="18"></div><div><label>Canvas resolution</label><div class="studio-status">2048 × 2048 target</div><p class="studio-hint">المعاينة تفاعلية محليًا؛ تصديرها كملف لعبة يحتاج تنسيق الأصول الأصلي.</p></div></div>
+            <canvas id="texture-canvas" width="1024" height="1024" style="width:100%;max-height:480px;object-fit:contain;background:#121521;border:1px solid #343746;border-radius:12px;touch-action:none"></canvas>
+          </div>
+<div class="studio-actions"><button class="studio-btn" data-export="sky">تصدير SKY فقط</button></div>
         </div>
         <div class="studio-card"><h3>معاينة السماء</h3><canvas class="studio-preview" id="sky-preview" width="1280" height="720"></canvas><div class="studio-status" id="sky-status">ارفع صورة أو عدّل النص لمشاهدة المعاينة.</div></div>
       </div>
@@ -1171,7 +1197,7 @@ def addons_studio():
         saveDraft();
       }));
       const configs={
-        sky:['sky-description','sky-word','sky-size','sky-opacity'],
+        sky:['sky-description','sky-word','sky-size','sky-opacity','citizen-weather','citizen-mode','citizen-sample','citizen-intensity','citizen-custom','citizen-c1','citizen-c2','citizen-c3','citizen-c4','citizen-c5','citizen-c6','citizen-c7','citizen-c8','citizen-c9','citizen-c10','citizen-c11','citizen-c12','texture-target','texture-color','texture-size'],
         environment:['env-sky','env-water','env-intensity'],
         boxes:['box-style','box-color','box-accent','box-scale'],
         fences:['fence-color','fence-accent','fence-height'],
@@ -1263,6 +1289,42 @@ def addons_studio():
       document.querySelectorAll('[data-export]').forEach(btn=>{btn.dataset.original=btn.textContent;btn.addEventListener('click',()=>exportPack(btn.dataset.export,btn))});
       const all=$('export-all');all.dataset.original=all.textContent;all.addEventListener('click',()=>exportPack('all',all));
       Object.values(redraw).forEach(fn=>fn());
+      // Citizen Clouds live preview and texture editor.
+      const cloudPreview=document.createElement('canvas');cloudPreview.width=1280;cloudPreview.height=720;
+      cloudPreview.id='citizen-cloud-preview';cloudPreview.className='studio-preview';
+      const skyCanvas=canvases.sky;skyCanvas.parentNode.insertBefore(cloudPreview,skyCanvas.nextSibling);
+      const cloudCtx=cloudPreview.getContext('2d');
+      const cloudIds=Array.from({length:12},(_,i)=>'citizen-c'+(i+1));
+      function drawCitizen(){
+        const w=cloudPreview.width,h=cloudPreview.height,weather=value('citizen-weather'),intensity=+value('citizen-intensity')/100;
+        const colors=cloudIds.map((id)=>$(id).value),custom=$('citizen-custom').checked;
+        const sky=cloudCtx.createLinearGradient(0,0,0,h);sky.addColorStop(0,custom?colors[1]:'#496a91');sky.addColorStop(.62,custom?colors[0]:'#e6a28d');sky.addColorStop(1,'#192234');
+        cloudCtx.fillStyle=sky;cloudCtx.fillRect(0,0,w,h);
+        cloudCtx.globalAlpha=.9;cloudCtx.fillStyle=custom?colors[5]:'#fff0dc';cloudCtx.beginPath();cloudCtx.arc(1030,180,62,0,Math.PI*2);cloudCtx.fill();cloudCtx.globalAlpha=1;
+        for(let i=0;i<18;i++){const x=(i*97+35)%w,y=250+(i%5)*54,rx=95+(i%4)*30,ry=25+(i%3)*15;
+          cloudCtx.globalAlpha=intensity*(.35+(i%4)*.12);cloudCtx.fillStyle=custom?colors[6+(i%6)]:'#dce5f0';
+          cloudCtx.beginPath();cloudCtx.ellipse(x,y,rx,ry,0,0,Math.PI*2);cloudCtx.ellipse(x+rx*.55,y-ry*.3,rx*.62,ry*.8,0,0,Math.PI*2);cloudCtx.fill();}
+        cloudCtx.globalAlpha=1;cloudCtx.fillStyle='#ffffff';cloudCtx.font='700 26px Arial';cloudCtx.fillText('CITIZEN CLOUDS  /  '+weather,32,48);
+        $('citizen-intensity-value').textContent=Math.round(intensity*100)+'%';
+      }
+      ['citizen-weather','citizen-mode','citizen-sample','citizen-intensity','citizen-custom',...cloudIds].forEach(id=>$(id).addEventListener('input',()=>{drawCitizen();saveDraft()}));
+      $('citizen-reset').addEventListener('click',()=>{const defaults=['#e45b50','#3d253d','#806070','#572c45','#ed9a83','#ffd2a8','#6b5368','#40364d','#e7c7c5','#d9b9c5','#f2d8d0','#fff0e8'];cloudIds.forEach((id,i)=>$(id).value=defaults[i]);$('citizen-intensity').value=80;$('citizen-weather').value='EXTRAS';drawCitizen();saveDraft()});
+      $('citizen-export').addEventListener('click',()=>{const payload={weather:value('citizen-weather'),mode:value('citizen-mode'),sample:value('citizen-sample'),intensity:value('citizen-intensity'),custom:$('citizen-custom').checked,colors:cloudIds.map(id=>$(id).value)};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='3EN-Citizen-settings.json';a.click();URL.revokeObjectURL(url)});
+      const tex=$('texture-canvas'),tx=tex.getContext('2d'),undo=[],redo=[];let tool='paint',drawing=false,last=null;
+      function snapshot(){undo.push(tx.getImageData(0,0,tex.width,tex.height));if(undo.length>20)undo.shift();redo.length=0}
+      tx.fillStyle='#343443';tx.fillRect(0,0,tex.width,tex.height);
+      document.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{tool=btn.dataset.tool;document.querySelectorAll('[data-tool]').forEach(b=>b.style.borderColor=b===btn?'#ef4765':'#363949')}));
+      $('texture-size').addEventListener('input',()=>{$('texture-size-value').textContent=$('texture-size').value});
+      $('texture-image').addEventListener('change',()=>{const f=$('texture-image').files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)){alert('اختر PNG أو JPG أو WebP');return}snapshot();const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{tx.clearRect(0,0,tex.width,tex.height);const scale=Math.min(tex.width/img.width,tex.height/img.height);tx.drawImage(img,(tex.width-img.width*scale)/2,(tex.height-img.height*scale)/2,img.width*scale,img.height*scale);URL.revokeObjectURL(url)};img.src=url});
+      function point(e){const r=tex.getBoundingClientRect();return {x:(e.clientX-r.left)*tex.width/r.width,y:(e.clientY-r.top)*tex.height/r.height}}
+      tex.addEventListener('pointerdown',e=>{drawing=true;last=point(e);snapshot();if(tool==='fill'){tx.fillStyle=$('texture-color').value;tx.fillRect(0,0,tex.width,tex.height);drawing=false}else if(tool==='crop'){tx.clearRect(0,0,tex.width,tex.height);drawing=false}});
+      tex.addEventListener('pointermove',e=>{if(!drawing||tool==='move'||tool==='zoom')return;const p=point(e);tx.save();tx.lineCap='round';tx.lineJoin='round';tx.lineWidth=+$('texture-size').value;tx.strokeStyle=tool==='eraser'?'rgba(0,0,0,1)':$('texture-color').value;tx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';tx.beginPath();tx.moveTo(last.x,last.y);tx.lineTo(p.x,p.y);tx.stroke();tx.restore();last=p});
+      ['pointerup','pointercancel','pointerleave'].forEach(ev=>tex.addEventListener(ev,()=>{drawing=false;last=null}));
+      $('texture-clear').addEventListener('click',()=>{snapshot();tx.clearRect(0,0,tex.width,tex.height)});
+      $('texture-undo').addEventListener('click',()=>{if(undo.length){redo.push(tx.getImageData(0,0,tex.width,tex.height));tx.putImageData(undo.pop(),0,0)}});
+      $('texture-redo').addEventListener('click',()=>{if(redo.length){undo.push(tx.getImageData(0,0,tex.width,tex.height));tx.putImageData(redo.pop(),0,0)}});
+      drawCitizen();
+
       $('global-status').textContent=draftNotice+' ملفات الصور والصوت لا تُحفظ داخل المتصفح؛ أعد رفعها قبل التصدير إذا حدّثت الصفحة.';
     })();
     </script>
@@ -1291,7 +1353,7 @@ def addons_export():
         abort(400, "Settings must be an object")
 
     allowed_keys = {
-        "sky": {"sky_description", "sky_word", "sky_size", "sky_opacity"},
+        "sky": {"sky_description", "sky_word", "sky_size", "sky_opacity", "citizen_weather", "citizen_mode", "citizen_sample", "citizen_intensity", "citizen_custom", "citizen_c1", "citizen_c2", "citizen_c3", "citizen_c4", "citizen_c5", "citizen_c6", "citizen_c7", "citizen_c8", "citizen_c9", "citizen_c10", "citizen_c11", "citizen_c12", "texture_target", "texture_color", "texture_size"},
         "environment": {"env_sky", "env_water", "env_intensity"},
         "boxes": {"box_style", "box_color", "box_accent", "box_scale"},
         "fences": {"fence_color", "fence_accent", "fence_height"},
