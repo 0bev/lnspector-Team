@@ -1168,6 +1168,7 @@ def addons_studio():
       tabs.forEach(btn=>btn.addEventListener('click',()=>{
         tabs.forEach(b=>b.setAttribute('aria-selected',String(b===btn)));
         document.querySelectorAll('.studio-panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+btn.dataset.tab));
+        saveDraft();
       }));
       const configs={
         sky:['sky-description','sky-word','sky-size','sky-opacity'],
@@ -1177,6 +1178,24 @@ def addons_studio():
         sounds:[]
       };
       const canvases={sky:$('sky-preview'),environment:$('environment-preview'),boxes:$('boxes-preview'),fences:$('fences-preview')};
+      const draftKey='3en-addons-studio-draft-v1';
+      let draftNotice='تم تحميل إعداداتك المحفوظة تلقائيًا.';
+      try{
+        const saved=JSON.parse(localStorage.getItem(draftKey)||'{}');
+        Object.values(configs).flat().forEach(id=>{if(saved.values&&Object.prototype.hasOwnProperty.call(saved.values,id))$(id).value=saved.values[id]});
+        if(saved.tab&&document.getElementById('panel-'+saved.tab)){
+          tabs.forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===saved.tab)));
+          document.querySelectorAll('.studio-panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+saved.tab));
+        }
+      }catch(e){draftNotice='تعذر استعادة المسودة المحفوظة؛ يمكنك متابعة العمل.'}
+      function saveDraft(){
+        try{
+          const values={};Object.values(configs).flat().forEach(id=>values[id]=$(id).value);
+          const active=tabs.find(b=>b.getAttribute('aria-selected')==='true');
+          localStorage.setItem(draftKey,JSON.stringify({values,tab:active?active.dataset.tab:'sky'}));
+          $('global-status').textContent='تم حفظ إعداداتك تلقائيًا على هذا الجهاز. ملفات الصور والصوت تحتاج إعادة رفع بعد تحديث الصفحة.';
+        }catch(e){$('global-status').textContent='تعذر الحفظ التلقائي في المتصفح؛ يمكنك متابعة التعديل والتصدير.'}
+      }
       let skyImage=null;
       function value(id){return $(id).value}
       function drawSky(){
@@ -1213,7 +1232,10 @@ def addons_studio():
         x.fillStyle='#fff';x.font='bold 27px Arial';x.textAlign='center';x.fillText('FENCE PREVIEW',w/2,h*.9);
       }
       const redraw={sky:drawSky,environment:drawEnvironment,boxes:drawBoxes,fences:drawFences};
-      Object.entries(configs).forEach(([section,ids])=>ids.forEach(id=>$(id).addEventListener('input',()=>redraw[section]?.())));
+      Object.entries(configs).forEach(([section,ids])=>ids.forEach(id=>{
+        $(id).addEventListener('input',()=>{redraw[section]?.();saveDraft()});
+        $(id).addEventListener('change',saveDraft);
+      }));
       $('sky-file').addEventListener('change',()=>{const f=$('sky-file').files[0];if(!f)return;const u=URL.createObjectURL(f),img=new Image();img.onload=()=>{skyImage=img;drawSky();URL.revokeObjectURL(u)};img.onerror=()=>{$('sky-status').textContent='تعذر قراءة الصورة.';URL.revokeObjectURL(u)};img.src=u});
       [['ambient-file','ambient-player'],['ui-file','ui-player']].forEach(([input,player])=>$(input).addEventListener('change',()=>{const f=$(input).files[0];if(f)$(player).src=URL.createObjectURL(f)}));
       function settingsFor(section){
@@ -1230,7 +1252,9 @@ def addons_studio():
           if(section==='all'||section==='sounds'){const a=$('ambient-file').files[0],u=$('ui-file').files[0];if(a)data.append('ambient',a);if(u)data.append('ui_sound',u)}
           const response=await fetch('/addons/export',{method:'POST',body:data,credentials:'same-origin'});
           if(!response.ok)throw new Error('فشل التصدير ('+response.status+').');
-          const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
+          const blob=await response.blob();
+          if(!blob.size)throw new Error('ملف ZIP فارغ؛ أعد المحاولة.');
+          const url=URL.createObjectURL(blob),link=document.createElement('a');
           link.href=url;link.download='3EN-ADDONS-'+section.toUpperCase()+'.zip';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
           status.textContent='تم إنشاء ملف '+section.toUpperCase()+' ZIP وبدء تنزيله.';
         }catch(error){status.textContent='تعذر التصدير: '+error.message}
@@ -1239,6 +1263,7 @@ def addons_studio():
       document.querySelectorAll('[data-export]').forEach(btn=>{btn.dataset.original=btn.textContent;btn.addEventListener('click',()=>exportPack(btn.dataset.export,btn))});
       const all=$('export-all');all.dataset.original=all.textContent;all.addEventListener('click',()=>exportPack('all',all));
       Object.values(redraw).forEach(fn=>fn());
+      $('global-status').textContent=draftNotice+' ملفات الصور والصوت لا تُحفظ داخل المتصفح؛ أعد رفعها قبل التصدير إذا حدّثت الصفحة.';
     })();
     </script>
     """)
@@ -1286,6 +1311,14 @@ def addons_export():
         data = upload.read(max_bytes + 1)
         if len(data) > max_bytes:
             abort(413, "File too large: " + field)
+        if field == "sky_image":
+            valid_image = (
+                (mime == "image/png" and data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")) or
+                (mime == "image/jpeg" and data.startswith(b"\\xff\\xd8\\xff")) or
+                (mime == "image/webp" and len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP")
+            )
+            if not valid_image:
+                abort(415, "Image content does not match its declared type")
         return (secure_filename(upload.filename)[:80] or (field + ".bin"), data)
 
     preview_sections = ("sky", "environment", "boxes", "fences") if section == "all" else (section,)
@@ -1307,7 +1340,7 @@ def addons_export():
         for field, folder in (("ambient", "audio/ambient"), ("ui_sound", "audio/ui")):
             audio = read_upload(field, 12 * 1024 * 1024, {
                 "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav",
-                "audio/ogg", "audio/webm", "audio/mp4", "audio/aac"
+                "audio/ogg", "audio/webm", "audio/mp4", "audio/aac", "audio/x-m4a", "audio/flac", "audio/x-flac", "audio/aiff", "audio/x-aiff"
             })
             if audio:
                 files[folder + "/" + audio[0]] = audio[1]
