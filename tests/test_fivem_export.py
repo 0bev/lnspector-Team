@@ -28,27 +28,27 @@ class FiveMExportTests(unittest.TestCase):
             source_files,
             [("prop.ydr", b"compiled-model"), ("prop.ytd", b"compiled-texture")],
             [
-                ("3en_game.dat151.rel", b"game-data"),
-                ("3en_sounds.dat54.rel", b"sound-data"),
-                ("3en.awc", b"wave-pack"),
+                ("bev_game.dat151.rel", b"game-data"),
+                ("bev_sounds.dat54.rel", b"sound-data"),
+                ("bev.awc", b"wave-pack"),
             ],
         )
         files = self.read_archive(archive)
 
-        self.assertIn("FiveM/3en_addons/fxmanifest.lua", files)
-        self.assertIn("FiveM/3en_addons/client.lua", files)
-        self.assertIn("FiveM/3en_addons/stream/prop.ydr", files)
-        self.assertIn("FiveM/3en_addons/stream/prop.ytd", files)
-        self.assertIn("FiveM/3en_addons/web/audio/ambient/rain.wav", files)
-        self.assertIn("FiveM/3en_addons/web/audio/ui/click.ogg", files)
-        self.assertIn("FiveM/3en_addons/audioconfig/3en_game.dat151.rel", files)
-        self.assertIn("FiveM/3en_addons/sfx/dlc_3en_addons/3en.awc", files)
+        self.assertIn("FiveM/bev_addons/fxmanifest.lua", files)
+        self.assertIn("FiveM/bev_addons/client.lua", files)
+        self.assertIn("FiveM/bev_addons/stream/prop.ydr", files)
+        self.assertIn("FiveM/bev_addons/stream/prop.ytd", files)
+        self.assertIn("FiveM/bev_addons/web/audio/ambient/rain.wav", files)
+        self.assertIn("FiveM/bev_addons/web/audio/ui/click.ogg", files)
+        self.assertIn("FiveM/bev_addons/audioconfig/bev_game.dat151.rel", files)
+        self.assertIn("FiveM/bev_addons/sfx/dlc_bev_addons/bev.awc", files)
         self.assertIn("GTA-V-OpenIV/README.txt", files)
-        self.assertIn(b"ensure 3en_addons", files["FiveM/server.cfg.example"])
-        self.assertIn(b"SMOG", files["FiveM/3en_addons/config.lua"])
-        self.assertIn(b"AUDIO_GAMEDATA", files["FiveM/3en_addons/fxmanifest.lua"])
-        self.assertIn(b"AUDIO_SOUNDDATA", files["FiveM/3en_addons/fxmanifest.lua"])
-        self.assertIn(b"AUDIO_WAVEPACK", files["FiveM/3en_addons/fxmanifest.lua"])
+        self.assertIn(b"ensure bev_addons", files["FiveM/server.cfg.example"])
+        self.assertIn(b"SMOG", files["FiveM/bev_addons/config.lua"])
+        self.assertIn(b"AUDIO_GAMEDATA", files["FiveM/bev_addons/fxmanifest.lua"])
+        self.assertIn(b"AUDIO_SOUNDDATA", files["FiveM/bev_addons/fxmanifest.lua"])
+        self.assertIn(b"AUDIO_WAVEPACK", files["FiveM/bev_addons/fxmanifest.lua"])
 
     def test_rejects_non_game_asset_extensions(self):
         with self.assertRaises(ValueError):
