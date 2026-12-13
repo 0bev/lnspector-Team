@@ -3,6 +3,6 @@
 <rect width="64" height="64" rx="14" fill="#08090d"/>
 <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#8f1835" stroke-width="2"/>
 <path d="M9 18h46" stroke="url(#red)" stroke-width="3" stroke-linecap="round"/>
-<text x="32" y="45" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" letter-spacing="-1.5" fill="#fff">3EN</text>
+<text x="32" y="45" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" letter-spacing="-1.5" fill="#fff">BEV</text>
 <path d="M17 52h30" stroke="url(#red)" stroke-width="2.5" stroke-linecap="round"/>
 </svg>
