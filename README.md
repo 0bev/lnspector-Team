@@ -1,4 +1,4 @@
-# 3eN Inspect Team
+# 3EN FIGHT
 **by: BEV**
 
 A consent-based Windows inspection client with a Flask reporting dashboard.
