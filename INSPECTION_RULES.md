@@ -1,4 +1,4 @@
-# 3EN INSPECT — Inspection & Privacy Rules
+# 3EN FIGHT — Inspection & Privacy Rules
 
 ## Authorization and consent
 - Run an inspection only on your own device or when the device owner has authorized it.
