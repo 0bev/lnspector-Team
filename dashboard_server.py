@@ -650,7 +650,7 @@ def trigger_session_build(code):
         return False, "اضبط GITHUB_ACTIONS_TOKEN وPUBLIC_DASHBOARD_URL في إعدادات الاستضافة."
     url = f"https://api.github.com/repos/{GITHUB_REPOSITORY}/actions/workflows/build-windows-client.yml/dispatches"
     body = json.dumps({"ref": os.environ.get("GITHUB_DEFAULT_BRANCH", "main"), "inputs": {"session_code": code, "dashboard_url": PUBLIC_DASHBOARD_URL}}).encode()
-    req = urllib.request.Request(url, data=body, headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"3eN-Inspect-Dashboard"}, method="POST")
+    req = urllib.request.Request(url, data=body, headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"3eN-Fight-Dashboard"}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=12) as response:
             return response.status in (201, 204), "تم إرسال طلب بناء ملف الفحص."
@@ -664,7 +664,7 @@ def trigger_session_build(code):
 def github_api_json(path):
     if not GITHUB_ACTIONS_TOKEN: return None
     url = "https://api.github.com/repos/" + GITHUB_REPOSITORY + path
-    req = urllib.request.Request(url, headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"3eN-Inspect-Dashboard"})
+    req = urllib.request.Request(url, headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"3eN-Fight-Dashboard"})
     with urllib.request.urlopen(req, timeout=12) as response: return json.loads(response.read().decode("utf-8"))
 
 def log_action(actor, action):
@@ -736,7 +736,7 @@ document.addEventListener('DOMContentLoaded', function(){
  "منصة الجلسات والتقارير":"Sessions & Reports Platform","الرئيسية":"Home","التقارير":"Reports","اختبار Discord":"Discord Test","الجلسات":"Sessions","الموظفون والحسابات":"Staff & Accounts","سجل الأحداث":"Activity Log","تسجيل الخروج":"Log out",
  "اختبار Webhook ديسكورد":"Discord Webhook Test","يرسل رسالة اختبار فقط إلى الروم المرتبط بالرابط المخزن في Render، بدون إرسال أي بيانات فحص أو إظهار الرابط السري.":"Sends a test message only to the channel connected to the Webhook stored in Render. No inspection data or secret URL is shared.","إرسال رسالة اختبار للروم":"Send test message to channel","ملاحظة: وجود الرابط لا يضمن صلاحيته؛ زر الاختبار يتحقق من الرد الفعلي من Discord.":"Note: A configured URL does not guarantee validity. The test button checks Discord's actual response.",
  "مرحباً بك في Inspect":"Welcome to Inspect","إدارة جلسات الفحص ومراجعة النتائج والتقارير من لوحة واحدة.":"Manage inspection sessions, review results, and view reports from one dashboard.","＋ بدء جلسة فحص جديدة":"＋ Start a new inspection session","إجمالي الجلسات":"Total sessions","كل الجلسات المسجلة":"All registered sessions","انتظار النتائج":"Awaiting results","جلسات لم يصل تقريرها بعد":"Sessions with no report yet","التقارير المكتملة":"Completed reports","تقارير وصلت إلى اللوحة":"Reports received by the dashboard","أعضاء الفريق":"Team members","حسابات الفريق المسجلة":"Registered team accounts","آخر التقارير":"Latest reports","رقم التقرير":"Report ID","الجلسة":"Session","الجهاز":"Device","وقت الاستلام (UTC)":"Received at (UTC)","الملخص":"Summary","لا توجد تقارير حتى الآن. أنشئ جلسة وشارك ملف الفحص بعد موافقة صاحب الجهاز.":"No reports yet. Create a session and share the inspection file only with the device owner after obtaining consent.","آخر الجلسات":"Latest sessions","كود الجلسة":"Session code","أنشأها":"Created by","وقت الإنشاء":"Created at","الانتهاء":"Expires at","الحالة":"Status","بانتظار التقرير":"Awaiting report","مكتملة":"Completed",
- "تم إنشاء الجلسة":"Session created","الشخص:":"Person:","صالح لمدة ساعتين ويقبل تقريراً واحداً. شارك الملف مع صاحب الجهاز فقط وبعد موافقته.":"Valid for two hours and accepts one report. Share the file only with the device owner and only after consent.","ملف الفحص الخاص بهذه الجلسة":"Inspection file for this session","⬇ تحميل ملف الفحص (EXE)":"⬇ Download inspection file (EXE)","بعد التحميل، شغّل ملف 3eN-Inspect- .exe بعد موافقة صاحب الجهاز.":"After downloading, run the 3eN-Inspect- .exe file only with the device owner's consent.","نسخ كود الجلسة":"Copy session code","العودة إلى الجلسات":"Back to sessions",
+ "تم إنشاء الجلسة":"Session created","الشخص:":"Person:","صالح لمدة ساعتين ويقبل تقريراً واحداً. شارك الملف مع صاحب الجهاز فقط وبعد موافقته.":"Valid for two hours and accepts one report. Share the file only with the device owner and only after consent.","ملف الفحص الخاص بهذه الجلسة":"Inspection file for this session","⬇ تحميل ملف الفحص (EXE)":"⬇ Download inspection file (EXE)","بعد التحميل، شغّل ملف 3eN-Fight- .exe بعد موافقة صاحب الجهاز.":"After downloading, run the 3eN-Fight- .exe file only with the device owner's consent.","نسخ كود الجلسة":"Copy session code","العودة إلى الجلسات":"Back to sessions",
  "جلسات الفحص":"Inspection sessions","أنشئ كوداً مؤقتاً لفحص بموافقة صاحب الجهاز. يلزم أخذ موافقة صاحب الجهاز قبل التشغيل.":"Create a temporary inspection code with the device owner's consent. Consent is required before running the file.","اسم الشخص أو معرّفه":"Person's name or ID","إنشاء جلسة وملف فحص":"Create session and inspection file","الكود":"Code","الشخص":"Person","الإنشاء (UTC)":"Created (UTC)","ينتهي (UTC)":"Expires (UTC)","تحميل الملف (UTC)":"File downloaded (UTC)","استلام التقرير (UTC)":"Report received (UTC)",
  "مركز التقارير":"Reports Center","سجل منظم لنتائج الفحص، مع بيانات الجهاز والجلسة وحالة المؤشرات وتصدير PDF لكل تقرير.":"Organized inspection results with device and session details, indicator status, and PDF export for each report.","إجمالي التقارير المعروضة":"Total reports shown","تقارير تحتاج مراجعة":"Reports requiring review","لم تظهر مؤشرات مطابقة":"No matching indicators found","كل الحالات":"All statuses","تحتاج مراجعة":"Needs review","لم تظهر مؤشرات":"No indicators found","تحديث":"Refresh","تقرير #":"Report #","العمليات المفحوصة":"Processes inspected","المؤشرات المطابقة":"Matching indicators","مصدر التقرير":"Report source","عرض التقرير الكامل":"View full report","⬇ تصدير PDF":"⬇ Export PDF","🗑 حذف التقرير":"🗑 Delete report","محفوظ":"Saved","لا توجد تقارير تطابق البحث الحالي.":"No reports match your search.","لا توجد تقارير محفوظة حتى الآن. بعد إرسال أول فحص ستظهر النتائج هنا.":"No reports saved yet. Results will appear here after the first inspection is submitted.",
  "← رجوع للتقارير":"← Back to reports","⬇ تنزيل التقرير PDF":"⬇ Download report PDF","▤ عرض بطاقات العمليات":"▤ View process cards","◈ إرسال في Discord":"◈ Send to Discord","نتيجة فحص الجهاز":"Device inspection result","وقت الاستلام:":"Received:","العمليات المفحوصة":"Processes inspected","مؤشرات المطابقة":"Matching indicators","عناصر الملفات المفحوصة":"File artifacts inspected","النتيجة والتوصية":"Result & recommendation","الملفات والعمليات":"Files & processes","أسماء الملفات ومساراتها وأوقات التشغيل وتواريخ الملفات المتاحة. تاريخ إنشاء الملف لا يثبت وقت تنزيله بدقة.":"Available file names, paths, process start times, and file dates. A file creation date does not prove its exact download time.","مشتبه به — يحتاج مراجعة":"Suspicious — review required","اسم العملية":"Process name","اسم الملف":"File name","المسار الكامل":"Full path","وقت بدء التشغيل (UTC)":"Process start time (UTC)","تاريخ إنشاء الملف (UTC)":"File created (UTC)","تاريخ تعديل الملف (UTC)":"File modified (UTC)","علامة تنزيل من الإنترنت":"Internet download mark","موجودة — لا تحدد وقت التنزيل بدقة":"Present — does not identify the exact download time","سبب الاشتباه":"Reason for suspicion","مؤشرات داخل ملف ثنائي — تحتاج مراجعة":"Binary-file indicators — review required","تخصيص ذاكرة داخل عملية أخرى":"Remote-process memory allocation","كتابة بيانات في ذاكرة عملية أخرى":"Writing to another process memory","قراءة بيانات من ذاكرة عملية أخرى":"Reading another process memory","إنشاء مسار تنفيذ داخل عملية أخرى":"Creating a thread in another process","إنشاء مسار تنفيذ منخفض المستوى داخل عملية أخرى":"Low-level remote thread creation","جدولة إجراء داخل مسار تنفيذ آخر":"Queueing an APC in another thread","تثبيت خطاف لمراقبة أحداث Windows":"Installing a Windows event hook","فتح مقبض لعملية أخرى":"Opening another process handle","لا توجد بيانات عمليات في هذا التقرير.":"No process data in this report.","ما فيه ملفات تطابق البحث.":"No files match your search.","آثار الملفات والألعاب · Recent / Downloads / Temp / Recycle Bin":"File & game traces · Recent / Downloads / Temp / Recycle Bin","بيانات وصفية فقط: الاسم والمسار والحجم والتواريخ. لا يمكن ضمان ظهور كل ملف محذوف نهائيًا.":"Metadata only: name, path, size, and dates. Not every permanently deleted file can be recovered or listed.","وصل الفحص إلى الحد الأعلى للعناصر؛ قد توجد عناصر إضافية لم تُدرج.":"The inspection reached the item limit; additional items may not be listed.","مؤشر يحتاج مراجعة":"Indicator requires review","المسار":"Path","الحجم":"Size","آخر تعديل (UTC)":"Last modified (UTC)","لم تُجمع عناصر ملفات من المواقع المحددة أو أن النظام ليس Windows.":"No file artifacts were collected from the selected locations, or the system is not Windows.",
@@ -801,7 +801,7 @@ def discord_api_get(path, access_token):
     req = urllib.request.Request("https://discord.com/api/v10" + path, headers={
         "Authorization": "Bearer " + access_token,
         "Accept": "application/json",
-        "User-Agent": "3eN-Inspect-Team"
+        "User-Agent": "3eN-Fight-Team"
     })
     with urllib.request.urlopen(req, timeout=15) as response:
         return json.loads(response.read().decode("utf-8"))
@@ -817,7 +817,7 @@ def discord_guild_member_name(discord_user_id):
     req = urllib.request.Request("https://discord.com/api/v10" + member_path, headers={
         "Authorization": "Bot " + DISCORD_BOT_TOKEN,
         "Accept": "application/json",
-        "User-Agent": "3eN-Inspect-Team"
+        "User-Agent": "3eN-Fight-Team"
     })
     with urllib.request.urlopen(req, timeout=12) as response:
         member = json.loads(response.read().decode("utf-8"))
@@ -879,7 +879,7 @@ def discord_callback():
     token_req = urllib.request.Request("https://discord.com/api/v10/oauth2/token", data=token_data, headers={
         "Content-Type": "application/x-www-form-urlencoded",
         "Accept": "application/json",
-        "User-Agent": "3eN-Inspect-Team"
+        "User-Agent": "3eN-Fight-Team"
     }, method="POST")
     try:
         with urllib.request.urlopen(token_req, timeout=15) as response:
@@ -1566,7 +1566,7 @@ def session_build_status(code):
         if created.tzinfo is None:
             created = created.replace(tzinfo=timezone.utc)
         runs = github_api_json("/actions/workflows/build-windows-client.yml/runs?event=workflow_dispatch&per_page=50") or {}
-        expected = "3eN-Inspect-" + code
+        expected = "3eN-Fight-" + code
         session_runs = []
         for run in runs.get("workflow_runs", []):
             run_created_raw = run.get("created_at")
@@ -1621,7 +1621,7 @@ def download_session_build(code):
         # GitHub stores workflow artifacts as ZIP archives; extract only the single session EXE.
         runs = github_api_json("/actions/workflows/build-windows-client.yml/runs?event=workflow_dispatch&per_page=50") or {}
         artifact = None
-        expected_artifact_name = "3eN-Inspect-" + code.upper()
+        expected_artifact_name = "3eN-Fight-" + code.upper()
         for run in runs.get("workflow_runs", []):
             if run.get("status") != "completed" or run.get("conclusion") != "success":
                 continue
@@ -1633,7 +1633,7 @@ def download_session_build(code):
                 break
         if not artifact:
             abort(503, "لم يتم العثور على ملف EXE جاهز لهذه الجلسة. انتظر اكتمال البناء ثم أعد المحاولة.")
-        req = urllib.request.Request(artifact["archive_download_url"], headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"3eN-Inspect-Dashboard"})
+        req = urllib.request.Request(artifact["archive_download_url"], headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"3eN-Fight-Dashboard"})
         class _NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 return None
@@ -1647,15 +1647,15 @@ def download_session_build(code):
             signed_url = exc.headers.get("Location")
             if not signed_url:
                 raise RuntimeError("GitHub did not provide a download redirect")
-            with urllib.request.urlopen(urllib.request.Request(signed_url, headers={"User-Agent":"3eN-Inspect-Dashboard"}), timeout=90) as response:
+            with urllib.request.urlopen(urllib.request.Request(signed_url, headers={"User-Agent":"3eN-Fight-Dashboard"}), timeout=90) as response:
                 data = response.read()
         if not data or not data.startswith(b"PK"):
             raise RuntimeError("Downloaded GitHub artifact was empty or not a ZIP archive")
         from io import BytesIO
         import zipfile
         from flask import send_file
-        expected_exe = "3eN-Inspect-" + code + ".exe"
-        expected_bundle = "3eN-Inspect-" + code + ".zip"
+        expected_exe = "3eN-Fight-" + code + ".exe"
+        expected_bundle = "3eN-Fight-" + code + ".zip"
         # The Windows workflow now builds an onedir application. Keep its
         # complete bundle intact; extracting only the EXE drops _internal DLLs.
         with zipfile.ZipFile(BytesIO(data)) as artifact_zip:
