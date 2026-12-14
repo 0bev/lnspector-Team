@@ -1,5 +1,5 @@
 """
-3eN Inspect Team — transparent local inspection client.
+3EN Fight — transparent local inspection client.
 Collects limited process metadata and targeted FiveM / GTA V evidence.
 This version does not capture or transmit desktop screenshots.
 Run: python inspector_client.py
@@ -18,7 +18,7 @@ from tkinter import filedialog, messagebox, ttk
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-APP = "3EN INSPECT"
+APP = "3EN FIGHT"
 
 
 SAUDI_TZ = timezone(timedelta(hours=3), "AST")
@@ -1649,7 +1649,7 @@ def collect_processes(progress):
 class InspectorApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("3EN INSPECT")
+        self.title("3EN FIGHT")
         self.geometry("820x560")
         # PyInstaller --onedir stores bundled assets under sys._MEIPASS (usually _internal).
         # Keep the PNG PhotoImage alive for the lifetime of the Tk window.
@@ -1723,7 +1723,7 @@ class InspectorApp(tk.Tk):
         canvas.create_rectangle(10, 10, width-10, height-10, outline="#9b174c", width=2)
         canvas.create_rectangle(10, 10, width-10, 58, fill="#090811", outline="#52152e", width=1)
         canvas.create_text(34, 34, text="♛", fill=pink, font=("Segoe UI Symbol", 24, "bold"), anchor="w")
-        canvas.create_text(76, 34, text="3EN INSPECT", fill=white, font=("Segoe UI", 19, "bold"), anchor="w")
+        canvas.create_text(76, 34, text="3EN FIGHT", fill=white, font=("Segoe UI", 19, "bold"), anchor="w")
         canvas.create_text(width-38, 34, text="×", fill=pink, font=("Segoe UI", 22), anchor="center")
         canvas.create_text(42, 92, text="◇", fill=pink, font=("Segoe UI", 29), anchor="w")
         canvas.create_text(92, 92, text="End-User License Agreement", fill=white, font=("Segoe UI", 22, "bold"), anchor="w")
@@ -1734,7 +1734,7 @@ class InspectorApp(tk.Tk):
         canvas.create_rectangle(card_x1, card_y1, card_x2, card_y2, fill="#090a12", stipple="gray50", outline="#67213f", width=2)
         canvas.create_rectangle(card_x1+16, card_y1+18, card_x1+21, card_y2-18, fill=pink, outline="")
         terms = [
-            ("By using 3EN INSPECT, you agree to this limited inspection.", 13, white, "normal"),
+            ("By using 3EN FIGHT, you agree to this limited inspection.", 13, white, "normal"),
             ("1. AUTHORIZATION", 12, pink, "bold"),
             ("Only run this scan on your own device or with the device owner's permission.", 10, white, "normal"),
             ("2. WHAT IS CHECKED", 12, pink, "bold"),
@@ -1761,7 +1761,7 @@ class InspectorApp(tk.Tk):
         agree = tk.Button(self, text="✓  I AGREE", command=self._accept_consent, bg="#f22979", fg="#160711", activebackground="#ff5796", activeforeground="#160711", relief="flat", bd=0, font=("Segoe UI", 11, "bold"), padx=24, pady=10, cursor="hand2")
         canvas.create_window(width-292, height-70, window=decline)
         canvas.create_window(width-140, height-70, window=agree)
-        canvas.create_text(34, height-25, text="3EN INSPECT  •  SECURITY FIRST  •  ALL RIGHTS RESERVED", fill="#c9a6b9", font=("Segoe UI", 8, "bold"), anchor="w")
+        canvas.create_text(34, height-25, text="3EN FIGHT  •  SECURITY FIRST  •  ALL RIGHTS RESERVED", fill="#c9a6b9", font=("Segoe UI", 8, "bold"), anchor="w")
         self.bind("<Escape>", lambda _event: self.destroy())
     def _accept_consent(self):
         # Consent and scan launch are deliberately separate actions.
@@ -1780,7 +1780,7 @@ class InspectorApp(tk.Tk):
         header = tk.Frame(shell, bg="#0d0a13", padx=18, pady=14,
                           highlightbackground="#5a1b3a", highlightthickness=1)
         header.pack(fill="x")
-        tk.Label(header, text="♛  3EN INSPECT", bg="#0d0a13", fg="#f8f4f8",
+        tk.Label(header, text="♛  3EN FIGHT", bg="#0d0a13", fg="#f8f4f8",
                  font=("Segoe UI", 19, "bold")).pack(side="left")
         tk.Label(header, text="CONSENT RECORDED", bg="#0d0a13", fg="#62e0b0",
                  font=("Segoe UI", 9, "bold")).pack(side="right")
@@ -1802,7 +1802,7 @@ class InspectorApp(tk.Tk):
         tk.Button(buttons, text="YES — START SCAN", command=self.start, bg="#f22979", fg="#160711",
                   activebackground="#ff5796", relief="flat", font=("Segoe UI", 11, "bold"),
                   padx=26, pady=12, cursor="hand2").pack(side="left", padx=8)
-        tk.Label(shell, text="3EN INSPECT TEAM  •  ALL RIGHTS RESERVED", bg="#08070d",
+        tk.Label(shell, text="3EN FIGHT  •  ALL RIGHTS RESERVED", bg="#08070d",
                  fg="#8f7c8b", font=("Segoe UI", 8, "bold")).pack(anchor="w")
 
     def _build_client_complete_screen(self):
@@ -1813,7 +1813,7 @@ class InspectorApp(tk.Tk):
         header = tk.Frame(shell, bg="#0d0a13", padx=18, pady=14,
                           highlightbackground="#5a1b3a", highlightthickness=1)
         header.pack(fill="x")
-        tk.Label(header, text="♛  3EN INSPECT", bg="#0d0a13", fg="#f8f4f8",
+        tk.Label(header, text="♛  3EN FIGHT", bg="#0d0a13", fg="#f8f4f8",
                  font=("Segoe UI", 19, "bold")).pack(side="left")
         tk.Label(shell, text="SCAN COMPLETED", bg="#08070d", fg="#ff2b78",
                  font=("Segoe UI", 25, "bold")).pack(pady=(88, 20))
@@ -1827,7 +1827,7 @@ class InspectorApp(tk.Tk):
         self.retry_report_button.pack_forget()
         tk.Button(shell, text="CLOSE", command=self.destroy, bg="#24101c", fg="#ff75a9",
                   relief="flat", font=("Segoe UI", 10, "bold"), padx=28, pady=10).pack(pady=8)
-        tk.Label(shell, text="3EN INSPECT TEAM  •  ALL RIGHTS RESERVED", bg="#08070d",
+        tk.Label(shell, text="3EN FIGHT  •  ALL RIGHTS RESERVED", bg="#08070d",
                  fg="#8f7c8b", font=("Segoe UI", 8, "bold")).pack(side="bottom", anchor="w")
 
     def _build_progress_screen(self):
@@ -1847,7 +1847,7 @@ class InspectorApp(tk.Tk):
                  font=("Segoe UI Symbol", 24, "bold")).pack(side="left")
         brand = tk.Frame(header, bg="#0d0a12")
         brand.pack(side="left", padx=(10, 0))
-        tk.Label(brand, text="3EN INSPECT", bg="#0d0a12", fg=WHITE,
+        tk.Label(brand, text="3EN FIGHT", bg="#0d0a12", fg=WHITE,
                  font=("Segoe UI", 18, "bold")).pack(anchor="w")
         tk.Label(brand, text="FIVEM SECURITY INSPECTION", bg="#0d0a12", fg=RED,
                  font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(1, 0))
@@ -1910,7 +1910,7 @@ class InspectorApp(tk.Tk):
         tk.Label(progress_card, textvariable=self.progress_status, bg="#0a0810",
                  fg="#c8bdc9", font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(10, 0))
 
-        tk.Label(shell, text="AUTHORIZED SESSION  •  3EN INSPECT TEAM",
+        tk.Label(shell, text="AUTHORIZED SESSION  •  3EN FIGHT",
                  bg=BG, fg="#766b78", font=("Segoe UI", 8, "bold")).pack(anchor="center")
 
     def _change_language(self, _event=None):
@@ -2106,8 +2106,8 @@ class InspectorApp(tk.Tk):
                 return value
 
             self.report = {
-                "product": "3EN INSPECT",
-                "signature": "3eN INSPECT TEAM",
+                "product": "3EN FIGHT",
+                "signature": "3EN FIGHT",
                 "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "device_label": "Windows device",
                 "platform": platform.system() + " " + platform.release(),
@@ -2174,7 +2174,7 @@ class InspectorApp(tk.Tk):
         # The device owner already authorized one capture in the consent terms.
         # The visible notice and preview remain; sending still requires a separate confirmation.
         notice = tk.Toplevel(self)
-        notice.title("3EN INSPECT — SCREENSHOT CAPTURE")
+        notice.title("3EN FIGHT — SCREENSHOT CAPTURE")
         notice.configure(bg="#100d15")
         notice.resizable(False, False)
         notice.attributes("-topmost", True)
@@ -2212,7 +2212,7 @@ class InspectorApp(tk.Tk):
     def _show_screenshot_preview(self, image):
         from PIL import Image, ImageTk
         preview = tk.Toplevel(self)
-        preview.title("3EN INSPECT — Screenshot Preview")
+        preview.title("3EN FIGHT — Screenshot Preview")
         preview.configure(bg="#08070d")
         preview.geometry("900x680")
         preview.minsize(700, 520)
@@ -2258,7 +2258,7 @@ class InspectorApp(tk.Tk):
         shell.pack(fill="both", expand=True)
         header = tk.Frame(shell, bg="#0d0a13", padx=16, pady=11, highlightbackground="#5a1b3a", highlightthickness=1)
         header.pack(fill="x")
-        tk.Label(header, text="♛  3EN INSPECT", bg="#0d0a13", fg="#f8f4f8", font=("Segoe UI", 17, "bold")).pack(side="left")
+        tk.Label(header, text="♛  3EN FIGHT", bg="#0d0a13", fg="#f8f4f8", font=("Segoe UI", 17, "bold")).pack(side="left")
         tk.Label(header, text="INSPECTION REPORT  •  FIVE M / GTA V", bg="#0d0a13", fg="#ff4b91", font=("Segoe UI", 9, "bold")).pack(side="right")
         title = tk.Frame(shell, bg="#08070d")
         title.pack(fill="x", pady=(14, 10))
@@ -2375,7 +2375,7 @@ class InspectorApp(tk.Tk):
             messagebox.showinfo(APP, "ابدأ الفحص أولاً.")
             return
         path = filedialog.asksaveasfilename(defaultextension=".pdf",
-                    filetypes=[("PDF report", "*.pdf")], initialfile="3EN-Inspect-Full-Report.pdf")
+                    filetypes=[("PDF report", "*.pdf")], initialfile="3EN-Fight-Full-Report.pdf")
         if not path:
             return
         try:
@@ -2442,7 +2442,7 @@ class InspectorApp(tk.Tk):
             styles["Title"].fontName = pdf_font
             doc = SimpleDocTemplate(path, pagesize=A4, rightMargin=13*mm, leftMargin=13*mm, topMargin=15*mm, bottomMargin=15*mm)
             story = [
-                Paragraph("3EN INSPECT", styles["BrandTitle"]),
+                Paragraph("3EN FIGHT", styles["BrandTitle"]),
                 Paragraph(pdf_text(T("تقرير فحص أمني", "Security Inspection Report")), styles["Heading2"]),
                 Paragraph(pdf_text(T("وقت إنشاء التقرير — توقيت السعودية: ", "Report generated — Saudi Arabia time: ") + format_saudi_time(report.get("created_at"), language)), styles["MutedNote"]),
                 Spacer(1, 5*mm)
@@ -2573,7 +2573,7 @@ class InspectorApp(tk.Tk):
                 Paragraph(pdf_text(T("نطاق الفحص والقيود","Scope and limitations")), styles["SectionTitle"]),
                  Paragraph(pdf_text(T("نطاق الفحص محدود بأسماء العمليات الجارية ومواقع تثبيت FiveM وGTA V المحددة. تُحلل سجلات وملفات موارد اللعبة المختارة محليًا، ولا يُرسل إلا اسم الملف والمؤشرات وأرقام الأسطر المطابقة. لا تُفحص المجلدات الشخصية أو سجل التصفح أو المحادثات أو الصور أو كلمات المرور أو سجل نشاط Windows الشخصي.", "The scan is limited to running process names and selected FiveM/GTA V installation locations. Selected game logs and resource files are analyzed locally; only matching file names, indicators and line numbers are sent. Personal folders, browser history, chats, photos, passwords and personal Windows activity history are not inspected.")), styles["MutedNote"]),
                  Paragraph(pdf_text(T("لا تُلتقط صور للشاشة، ولا تُجمع بيانات سلة المحذوفات أو USB أو Defender أو Recent أو Prefetch. لا يتم رفع محتوى الملفات أو تعديلها أو حذفها أو تشغيلها. المؤشرات تستلزم مراجعة بشرية ولا تثبت الغش.", "No screenshots are taken, and no Recycle Bin, USB, Defender, Recent or Prefetch history is collected. File contents are not uploaded, and files are not modified, deleted or executed. Indicators require human review and are not proof of cheating.")), styles["MutedNote"]),
-                Paragraph(pdf_text(T("3EN Inspect Team — الحقوق محفوظة","3EN Inspect Team — All rights reserved")), styles["MutedNote"])
+                Paragraph(pdf_text(T("3EN Fight — الحقوق محفوظة","3EN Fight — All rights reserved")), styles["MutedNote"])
             ])
             def draw_client_pdf_footer(canvas_obj, doc_obj):
                 canvas_obj.saveState()
@@ -2595,7 +2595,7 @@ def set_windows_app_identity():
         return
     try:
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("3EN.Inspect.Team")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("3EN.Fight")
     except Exception:
         # The window icon below remains the fallback if Windows rejects the AppUserModelID.
         pass
@@ -2612,7 +2612,7 @@ if __name__ == "__main__":
         error_text = traceback.format_exc()
         try:
             log_root = os.environ.get("APPDATA") or os.path.expanduser("~")
-            log_dir = os.path.join(log_root, "3eN Inspect Team")
+            log_dir = os.path.join(log_root, "3EN Fight")
             os.makedirs(log_dir, exist_ok=True)
             log_path = os.path.join(log_dir, "launch-error.log")
             with open(log_path, "w", encoding="utf-8") as log_file:
