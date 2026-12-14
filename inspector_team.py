@@ -15,8 +15,8 @@ from tkinter import ttk, messagebox, filedialog
 
 APP_NAME = "3EN FIGHT"
 BYLINE = "by: BEV"
-REPORT_DIR = Path.home() / "Documents" / "3EN_Fight"
-CONFIG_PATH = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "3EN_Fight" / "config.json"
+REPORT_DIR = Path.home() / "Documents" / "3EN_Inspect_Team"
+CONFIG_PATH = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "3EN_Inspect_Team" / "config.json"
 EXTENSIONS = {".exe", ".dll", ".sys", ".bat", ".cmd", ".ps1", ".vbs", ".scr", ".asi", ".lua"}
 TERMS = ("cheat engine", "aimbot", "wallhack", "injector", "mapper", "mod menu", "trainer", "memory editor", "hwid spoofer")
 MAX_FILES = 100000
