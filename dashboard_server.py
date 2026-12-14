@@ -1,5 +1,5 @@
 """
-O(tional central dashboard for 3EN Inspect Team.
+O(tional central dashboard for 3EN FIGHT.
 Run with: python dashboard_server.py
 Environment:
   INSPECTOR_OWNER_USER (default: owner)
@@ -480,7 +480,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
     def safe(value, limit=900):
         return str(value or 'غير متاح').replace('\x00', '')[:limit]
 
-    target_name, target_username, target_discord_id, report_time, report_source = 'غير مسجل', '', '', now(), '3eN Inspect desktop client'
+    target_name, target_username, target_discord_id, report_time, report_source = 'غير مسجل', '', '', now(), '3EN FIGHT desktop client'
     try:
         with db() as con:
             row = con.execute("SELECT r.created_at,r.submitted_by,s.target_label,s.target_nickname,s.target_username,s.target_discord_id FROM reports r LEFT JOIN inspection_sessions s ON s.display_code=r.session_id WHERE r.id=?", (report_id,)).fetchone()
@@ -554,7 +554,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
         'footer': {'text': 'BY:BEV'}
     }
     message = {
-        'username': '3eN Inspect Team',
+        'username': '3EN FIGHT',
         'content': None,
         'embeds': [embed],
         'allowed_mentions': {'parse': [], 'users': mention_ids}
@@ -586,7 +586,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
             pdf_report['discord_export_scope'] = 'Clean review: detailed inspection evidence intentionally omitted from Discord.'
         pdf_report = localize_timestamp_fields(pdf_report, report.get('interface_language', 'ar'))
         raw = json.dumps(pdf_report, ensure_ascii=False, indent=2, default=str)[:90000]
-        story = [Paragraph('3eN INSPECT — INSPECTION REPORT', styles['Title']),
+        story = [Paragraph('3EN FIGHT — INSPECTION REPORT', styles['Title']),
             Paragraph('Report #' + escape(str(report_id)), styles['Heading1']), Spacer(1, 4*mm),
             Paragraph('<b>Reviewer classification:</b> ' + escape(verdict_title), styles['DiscordMeta']),
             Paragraph('<b>Reviewer reason:</b> ' + escape(reason), styles['DiscordMeta']),
@@ -725,8 +725,8 @@ def permission_required(field):
 
 BASE = """
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3EN INSPECT</title><link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-<style>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');:root{color-scheme:dark;--red:#ff304f;--muted:#9ca3b5}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 0%,#30101d,transparent 38%),radial-gradient(ellipse at 100% 20%,#151d38,transparent 34%),#08090e;color:#f5f6fb;font:14px Inter,Segoe UI,Tahoma,Arial,sans-serif;direction:rtl;text-align:right}.brand-logo{width:34px;height:34px;object-fit:contain;vertical-align:middle;margin-inline-end:10px;border-radius:9px;box-shadow:0 0 18px #ff304f22}header{position:sticky;top:0;z-index:5;padding:18px 4vw;background:rgba(8,9,14,.9);backdrop-filter:blur(16px);border-bottom:1px solid #49202b;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}h1{margin:0;color:#fff;font-size:20px;font-weight:900;letter-spacing:1.5px}h1:before{content:'◈';color:var(--red);margin-right:10px}small,.muted{color:var(--muted)}.wrap{max-width:1240px;margin:30px auto;padding:0 20px}nav{display:flex;gap:6px;flex-wrap:wrap}nav a,.btn{color:#fff;text-decoration:none;background:linear-gradient(135deg,#b71f3b,#6e1427);border:1px solid #ffffff19;border-radius:10px;padding:10px 14px;display:inline-block;margin:3px;cursor:pointer;font:600 12px Inter,Arial;transition:.15s}nav a:hover,.btn:hover{filter:brightness(1.2);transform:translateY(-1px)}.card{background:linear-gradient(145deg,#181a24f5,#0d0e15f5);border:1px solid #ffffff12;border-radius:18px;padding:22px;margin:14px 0;overflow:auto;box-shadow:0 12px 36px #0003}h2{margin:0 0 14px;font-size:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.metric{font-size:32px;color:#ff4965;font-weight:900;margin:8px 0}input,select,textarea{background:#0b0c12;border:1px solid #343746;color:#fff;border-radius:10px;padding:12px;margin:6px 0;width:100%;outline:none}input:focus,select:focus,textarea:focus{border-color:#ff4965;box-shadow:0 0 0 3px #ff49651f}label{display:block;color:#c0c4d2;margin-top:10px}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:right;padding:13px;border-bottom:1px solid #ffffff12;vertical-align:top}th{color:#ff7084;font-size:11px;text-transform:uppercase;letter-spacing:.7px}.notice{padding:13px 16px;background:#9d163033;border:1px solid #ff49652e;border-radius:12px;margin:12px 0}.danger{color:#ff727c}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0c12;padding:16px;border-radius:12px;border:1px solid #ffffff12}a{color:#ff8091}@media(max-width:650px){header{padding:16px}.wrap{padding:0 12px;margin:18px auto}.card{padding:16px}h1{font-size:16px}}</style><style>body{background:#07080d;background-image:radial-gradient(ellipse at 12% -10%,#35101d 0,transparent 42%),radial-gradient(ellipse at 95% 8%,#171326 0,transparent 35%);letter-spacing:.1px}header{padding:16px clamp(16px,4vw,56px);border-bottom:1px solid #ffffff12;background:rgba(7,8,13,.88)}h1{font-size:18px;letter-spacing:2px}h1:before{content:'◉';display:inline-grid;place-items:center;width:31px;height:31px;margin-right:11px;border-radius:50%;border:2px solid #ff3656;color:#ff3656;font-size:18px;box-shadow:0 0 18px #ff304f25}.wrap{max-width:1440px;margin:26px auto;padding:0 26px}nav a{background:#11131c;border:1px solid #ffffff12;color:#c9cbd5;border-radius:9px;padding:10px 13px}nav a:hover{background:#27121a;border-color:#612236;color:#fff}.language-toggle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:3px 0;padding:10px 15px;min-height:40px;border:1px solid #743044;border-radius:10px;background:linear-gradient(135deg,#24131b,#11131c);color:#fff;font:700 12px Inter,Arial;letter-spacing:.2px;cursor:pointer;transition:.18s;box-shadow:0 5px 18px #0003}.language-toggle:hover{border-color:#ff4965;background:linear-gradient(135deg,#351522,#171923);transform:translateY(-1px)}.language-icon{display:grid;place-items:center;width:21px;height:21px;border-radius:6px;background:#ff304f20;color:#ff8295;font-size:13px;font-weight:900}@media(max-width:720px){header{align-items:flex-start}header>div{flex:1 1 100%}header nav{order:3;width:100%}.language-toggle{order:2;position:absolute;top:13px;right:14px;padding:8px 11px;min-height:36px}body[dir="ltr"] .language-toggle{right:14px;left:auto}}.card{background:linear-gradient(145deg,rgba(21,23,33,.96),rgba(12,13,19,.98));border:1px solid #ffffff10;border-radius:17px;padding:24px;box-shadow:0 16px 45px #0002}.metric{color:#ff536d;font-size:35px;letter-spacing:-1px}.grid{gap:16px}.grid>.card{position:relative;min-height:124px}.grid>.card:after{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:#ff304f}h2{font-size:19px;letter-spacing:-.3px}label{font-size:12px;font-weight:600}input,select,textarea{background:#090a10;border-color:#292c38}input:focus,select:focus,textarea:focus{border-color:#a52b43;box-shadow:0 0 0 3px #ff496511}.btn{background:linear-gradient(135deg,#d42b49,#7b172d);border-radius:9px;padding:11px 15px;box-shadow:0 5px 18px #ff304f10}.btn:hover{box-shadow:0 7px 22px #ff304f20}table{border-collapse:separate;border-spacing:0;width:100%;min-width:620px}th{background:#14151e;color:#ff8192;font-size:10px}td{color:#d4d6e0;font-size:12px}tr:hover td{background:#ffffff04}.notice{background:#24111a;border-color:#542033;color:#f5dbe1}.danger{color:#ff7688}pre{color:#d8dbe6;line-height:1.65}.login-shell{max-width:1040px;margin:6vh auto;display:grid;grid-template-columns:1.1fr .9fr;overflow:hidden;border:1px solid #ffffff14;border-radius:24px;background:#0d0e15;box-shadow:0 25px 90px #0008}.login-hero{padding:42px;background:radial-gradient(ellipse at 5% 0%,#461423,transparent 65%),#10111a;display:flex;flex-direction:column;justify-content:space-between;min-height:420px}.login-form{padding:40px 36px}.eyebrow{color:#ff7187;font-size:11px;font-weight:800;letter-spacing:2px}.hero-mark{font-size:64px;font-weight:900;letter-spacing:-5px;color:#fff}.hero-mark span{color:#ff3656}.login-form h2{font-size:26px;margin:8px 0}.login-form .btn{width:100%;margin:18px 0 0;padding:13px}.status-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff14;background:#161822;padding:9px 12px;border-radius:99px;color:#b9bdcb;font-size:11px;width:max-content}.status-pill i{width:7px;height:7px;border-radius:50%;background:#ff526c;display:inline-block}@media(max-width:720px){.login-shell{grid-template-columns:1fr;margin:18px}.login-hero{min-height:220px;padding:26px}.login-form{padding:26px}.hero-mark{font-size:48px}.wrap{padding:0 14px;margin:20px auto}.card{padding:17px}}</style><header><div><h1><img class="brand-logo" src="/static/favicon.svg" alt="3EN Inspect Team">3EN INSPECT</h1><small>منصة الجلسات والتقارير</small></div>
+<title>3EN FIGHT</title><link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<style>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');:root{color-scheme:dark;--red:#ff304f;--muted:#9ca3b5}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 0%,#30101d,transparent 38%),radial-gradient(ellipse at 100% 20%,#151d38,transparent 34%),#08090e;color:#f5f6fb;font:14px Inter,Segoe UI,Tahoma,Arial,sans-serif;direction:rtl;text-align:right}.brand-logo{width:34px;height:34px;object-fit:contain;vertical-align:middle;margin-inline-end:10px;border-radius:9px;box-shadow:0 0 18px #ff304f22}header{position:sticky;top:0;z-index:5;padding:18px 4vw;background:rgba(8,9,14,.9);backdrop-filter:blur(16px);border-bottom:1px solid #49202b;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}h1{margin:0;color:#fff;font-size:20px;font-weight:900;letter-spacing:1.5px}h1:before{content:'◈';color:var(--red);margin-right:10px}small,.muted{color:var(--muted)}.wrap{max-width:1240px;margin:30px auto;padding:0 20px}nav{display:flex;gap:6px;flex-wrap:wrap}nav a,.btn{color:#fff;text-decoration:none;background:linear-gradient(135deg,#b71f3b,#6e1427);border:1px solid #ffffff19;border-radius:10px;padding:10px 14px;display:inline-block;margin:3px;cursor:pointer;font:600 12px Inter,Arial;transition:.15s}nav a:hover,.btn:hover{filter:brightness(1.2);transform:translateY(-1px)}.card{background:linear-gradient(145deg,#181a24f5,#0d0e15f5);border:1px solid #ffffff12;border-radius:18px;padding:22px;margin:14px 0;overflow:auto;box-shadow:0 12px 36px #0003}h2{margin:0 0 14px;font-size:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.metric{font-size:32px;color:#ff4965;font-weight:900;margin:8px 0}input,select,textarea{background:#0b0c12;border:1px solid #343746;color:#fff;border-radius:10px;padding:12px;margin:6px 0;width:100%;outline:none}input:focus,select:focus,textarea:focus{border-color:#ff4965;box-shadow:0 0 0 3px #ff49651f}label{display:block;color:#c0c4d2;margin-top:10px}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:right;padding:13px;border-bottom:1px solid #ffffff12;vertical-align:top}th{color:#ff7084;font-size:11px;text-transform:uppercase;letter-spacing:.7px}.notice{padding:13px 16px;background:#9d163033;border:1px solid #ff49652e;border-radius:12px;margin:12px 0}.danger{color:#ff727c}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0c12;padding:16px;border-radius:12px;border:1px solid #ffffff12}a{color:#ff8091}@media(max-width:650px){header{padding:16px}.wrap{padding:0 12px;margin:18px auto}.card{padding:16px}h1{font-size:16px}}</style><style>body{background:#07080d;background-image:radial-gradient(ellipse at 12% -10%,#35101d 0,transparent 42%),radial-gradient(ellipse at 95% 8%,#171326 0,transparent 35%);letter-spacing:.1px}header{padding:16px clamp(16px,4vw,56px);border-bottom:1px solid #ffffff12;background:rgba(7,8,13,.88)}h1{font-size:18px;letter-spacing:2px}h1:before{content:'◉';display:inline-grid;place-items:center;width:31px;height:31px;margin-right:11px;border-radius:50%;border:2px solid #ff3656;color:#ff3656;font-size:18px;box-shadow:0 0 18px #ff304f25}.wrap{max-width:1440px;margin:26px auto;padding:0 26px}nav a{background:#11131c;border:1px solid #ffffff12;color:#c9cbd5;border-radius:9px;padding:10px 13px}nav a:hover{background:#27121a;border-color:#612236;color:#fff}.language-toggle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:3px 0;padding:10px 15px;min-height:40px;border:1px solid #743044;border-radius:10px;background:linear-gradient(135deg,#24131b,#11131c);color:#fff;font:700 12px Inter,Arial;letter-spacing:.2px;cursor:pointer;transition:.18s;box-shadow:0 5px 18px #0003}.language-toggle:hover{border-color:#ff4965;background:linear-gradient(135deg,#351522,#171923);transform:translateY(-1px)}.language-icon{display:grid;place-items:center;width:21px;height:21px;border-radius:6px;background:#ff304f20;color:#ff8295;font-size:13px;font-weight:900}@media(max-width:720px){header{align-items:flex-start}header>div{flex:1 1 100%}header nav{order:3;width:100%}.language-toggle{order:2;position:absolute;top:13px;right:14px;padding:8px 11px;min-height:36px}body[dir="ltr"] .language-toggle{right:14px;left:auto}}.card{background:linear-gradient(145deg,rgba(21,23,33,.96),rgba(12,13,19,.98));border:1px solid #ffffff10;border-radius:17px;padding:24px;box-shadow:0 16px 45px #0002}.metric{color:#ff536d;font-size:35px;letter-spacing:-1px}.grid{gap:16px}.grid>.card{position:relative;min-height:124px}.grid>.card:after{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:#ff304f}h2{font-size:19px;letter-spacing:-.3px}label{font-size:12px;font-weight:600}input,select,textarea{background:#090a10;border-color:#292c38}input:focus,select:focus,textarea:focus{border-color:#a52b43;box-shadow:0 0 0 3px #ff496511}.btn{background:linear-gradient(135deg,#d42b49,#7b172d);border-radius:9px;padding:11px 15px;box-shadow:0 5px 18px #ff304f10}.btn:hover{box-shadow:0 7px 22px #ff304f20}table{border-collapse:separate;border-spacing:0;width:100%;min-width:620px}th{background:#14151e;color:#ff8192;font-size:10px}td{color:#d4d6e0;font-size:12px}tr:hover td{background:#ffffff04}.notice{background:#24111a;border-color:#542033;color:#f5dbe1}.danger{color:#ff7688}pre{color:#d8dbe6;line-height:1.65}.login-shell{max-width:1040px;margin:6vh auto;display:grid;grid-template-columns:1.1fr .9fr;overflow:hidden;border:1px solid #ffffff14;border-radius:24px;background:#0d0e15;box-shadow:0 25px 90px #0008}.login-hero{padding:42px;background:radial-gradient(ellipse at 5% 0%,#461423,transparent 65%),#10111a;display:flex;flex-direction:column;justify-content:space-between;min-height:420px}.login-form{padding:40px 36px}.eyebrow{color:#ff7187;font-size:11px;font-weight:800;letter-spacing:2px}.hero-mark{font-size:64px;font-weight:900;letter-spacing:-5px;color:#fff}.hero-mark span{color:#ff3656}.login-form h2{font-size:26px;margin:8px 0}.login-form .btn{width:100%;margin:18px 0 0;padding:13px}.status-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff14;background:#161822;padding:9px 12px;border-radius:99px;color:#b9bdcb;font-size:11px;width:max-content}.status-pill i{width:7px;height:7px;border-radius:50%;background:#ff526c;display:inline-block}@media(max-width:720px){.login-shell{grid-template-columns:1fr;margin:18px}.login-hero{min-height:220px;padding:26px}.login-form{padding:26px}.hero-mark{font-size:48px}.wrap{padding:0 14px;margin:20px auto}.card{padding:17px}}</style><header><div><h1><img class="brand-logo" src="/static/favicon.svg" alt="3EN FIGHT">3EN FIGHT</h1><small>منصة الجلسات والتقارير</small></div>
 <nav>{% if user %}{% if user['is_inspect'] %}<a href="{{ url_for('home') }}">INSPECT</a>{% if user['role']=='owner' or user['can_view'] %}<a href="{{ url_for('reports') }}">التقارير</a>{% endif %}{% if user['role'] in ('owner','deputy') %}<a href="{{ url_for('discord_test') }}">اختبار Discord</a>{% endif %}{% if user['role'] in ('owner','deputy','inspector') %}<a href="{{ url_for('sessions_page') }}">الجلسات</a>{% endif %}{% if user['role'] in ('owner','deputy') %}<a href="{{ url_for('users_page') }}">الموظفون والحسابات</a>{% endif %}{% if user['role']=='owner' %}<a href="{{ url_for('audit_page') }}">سجل الأحداث</a>{% endif %}{% endif %}{% if user['is_addons'] %}<a href="{{ url_for('addons_studio') }}">ADDONS</a>{% endif %}<a href="{{ url_for('logout') }}">تسجيل الخروج</a>{% endif %}</nav><button id="language-toggle" class="language-toggle" type="button" aria-label="Switch language" title="Switch language"><span class="language-icon">文</span><span id="language-label">English</span></button></header>
 
 
@@ -982,9 +982,9 @@ def discord_test():
             result_detail = "أضف DISCORD_WEBHOOK_URL في Environment داخل Render. تأكد من نسخ رابط Webhook كاملًا وليس رابط الروم."
         else:
             test_message = {
-                "username": "3eN Inspect Team",
+                "username": "3EN FIGHT",
                 "embeds": [{
-                    "title": "✅ اختبار اتصال 3eN INSPECT",
+                    "title": "✅ اختبار اتصال 3EN FIGHT",
                     "description": "نجح الاتصال بين Render وDiscord. هذا اختبار فقط، ولم يتم إرسال بيانات فحص.",
                     "color": 6475877,
                     "fields": [
@@ -1043,7 +1043,7 @@ def discord_test():
         result_detail = "لا يظهر في إعدادات Render رابط صالح يبدأ بـ https://discord.com/api/webhooks/ أو https://discordapp.com/api/webhooks/."
     return page("""
     <section class="card" style="max-width:850px;margin:25px auto">
-      <div class="eyebrow">3eN INSPECT · CONNECTION CHECK</div>
+      <div class="eyebrow">3EN FIGHT · CONNECTION CHECK</div>
       <h2 style="font-size:24px;margin-top:10px">اختبار Webhook ديسكورد</h2>
       <p class="muted">يرسل رسالة اختبار فقط إلى الروم المرتبط بالرابط المخزن في Render، بدون إرسال أي بيانات فحص أو إظهار الرابط السري.</p>
       <div class="card" style="background:#0b0d14">
@@ -1467,7 +1467,7 @@ def sessions_page():
         ).start()
         build_started, build_message = True, "بدأ تجهيز البرنامج في الخلفية."
         share_url = url_for("public_session_page", code=code, _external=True)
-        return page("""<div class="card"><div class="eyebrow">3EN INSPECT · SESSION CREATED</div><h2>تم إنشاء الجلسة</h2><p><b>الشخص:</b> {{ target_label }}</p><p><b>أنشأ الجلسة:</b> {{ creator_name }}{% if creator_username %}<br><small class="muted">@{{ creator_username }}</small>{% endif %}</p><p>رابط تنزيل ملف الفحص</p><div class="notice" dir="ltr" style="text-align:left;overflow-wrap:anywhere"><a href="{{ share_url }}">{{ share_url }}</a></div><button class="btn" type="button" onclick="navigator.clipboard.writeText('{{ share_url }}')">نسخ رابط التنزيل</button><p class="muted">أرسل الرابط لصاحب الجهاز. سيظهر زر التنزيل بعد اكتمال البناء، ولن يبدأ أي تنزيل تلقائيًا.</p><p id="build-state">{{ build_message }}</p><a class="btn" href="{{ url_for('sessions_page') }}">العودة إلى الجلسات</a></div><script>
+        return page("""<div class="card"><div class="eyebrow">3EN FIGHT · SESSION CREATED</div><h2>تم إنشاء الجلسة</h2><p><b>الشخص:</b> {{ target_label }}</p><p><b>أنشأ الجلسة:</b> {{ creator_name }}{% if creator_username %}<br><small class="muted">@{{ creator_username }}</small>{% endif %}</p><p>رابط تنزيل ملف الفحص</p><div class="notice" dir="ltr" style="text-align:left;overflow-wrap:anywhere"><a href="{{ share_url }}">{{ share_url }}</a></div><button class="btn" type="button" onclick="navigator.clipboard.writeText('{{ share_url }}')">نسخ رابط التنزيل</button><p class="muted">أرسل الرابط لصاحب الجهاز. سيظهر زر التنزيل بعد اكتمال البناء، ولن يبدأ أي تنزيل تلقائيًا.</p><p id="build-state">{{ build_message }}</p><a class="btn" href="{{ url_for('sessions_page') }}">العودة إلى الجلسات</a></div><script>
 const state=document.getElementById('build-state');
 async function checkBuild(){try{const r=await fetch('{{ url_for("session_build_status",code=code) }}',{cache:'no-store'});const d=await r.json();state.textContent=d.message||({'ready':'اكتمل تجهيز البرنامج.','building':'يتم تجهيز البرنامج…','failed':'فشل البناء.','needs_setup':'إعدادات البناء غير مكتملة.'}[d.state]||'جارٍ التجهيز…');if(['failed','needs_setup','missing','api_error'].includes(d.state))return;}catch(e){state.textContent='تعذر التحقق من البناء؛ أعد المحاولة.';return;}setTimeout(checkBuild,10000)}checkBuild();
 </script>""", code=code, target_label=target_label, creator_name=(user["discord_server_name"] or user["discord_username"] or user["username"]), creator_username=user["discord_username"], share_url=share_url, build_message=("بدأنا تجهيز البرنامج المخصص." if build_started else build_message))
@@ -1495,10 +1495,10 @@ def public_session_page(code):
         row = con.execute("SELECT display_code,expires_at,status FROM inspection_sessions WHERE display_code=?", (code,)).fetchone()
     if not row: abort(404)
     if row["status"] != "open" or datetime.fromisoformat(row["expires_at"].replace("Z","+00:00")) < datetime.now(timezone.utc):
-        return """<!doctype html><html lang="en"><meta charset="utf-8"><title>3EN INSPECT</title><body style="margin:0;background:#08070d;color:#ff3154;font:900 22px Segoe UI;display:grid;place-items:center;height:100vh">SESSION UNAVAILABLE</body></html>""", 410
+        return """<!doctype html><html lang="en"><meta charset="utf-8"><title>3EN FIGHT</title><body style="margin:0;background:#08070d;color:#ff3154;font:900 22px Segoe UI;display:grid;place-items:center;height:100vh">SESSION UNAVAILABLE</body></html>""", 410
     return render_template_string("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3EN INSPECT</title><style>
+<title>3EN FIGHT</title><style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Segoe UI,Arial,sans-serif}
 body{min-height:100vh;display:grid;place-items:center;padding:24px;color:#fff;background:radial-gradient(ellipse at 50% 42%,#260b18 0%,#10080f 43%,#050509 100%)}
 main{width:min(680px,100%);min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid #8b1745;background:rgba(8,7,13,.9);box-shadow:0 0 55px #ff174422;padding:44px 28px}
@@ -1871,7 +1871,7 @@ def reports():
     </style>
     <div class="reports-wrap">
       <div class="reports-head">
-        <div class="reports-kicker">3eN INSPECT · SECURITY CENTER</div>
+        <div class="reports-kicker">3EN FIGHT · SECURITY CENTER</div>
         <h2>مركز التقارير</h2>
         <p>سجل منظم لنتائج الفحص، مع بيانات الجهاز والجلسة وحالة المؤشرات وتصدير PDF لكل تقرير.</p>
       </div>
@@ -2111,7 +2111,7 @@ def report_detail(report_id):
     </script>
     <div class="forensic-layout">
       <aside class="forensic-sidebar">
-        <div class="forensic-brand"><strong>3EN INSPECT</strong><small>FORENSIC REPORT</small></div>
+        <div class="forensic-brand"><strong>3EN FIGHT</strong><small>FORENSIC REPORT</small></div>
         <div class="forensic-nav-label">REPORT</div>
         <nav class="forensic-nav">
           <a class="active" href="#report-summary">الملخص <em>01</em></a>
@@ -2138,7 +2138,7 @@ def report_detail(report_id):
         {% if actor_role in ('owner','deputy','inspector') %}<form method="post" action="{{ url_for('report_send_discord', report_id=r['id']) }}" style="display:inline;margin:0" onsubmit="return chooseDiscordVerdict(this);"><input type="hidden" name="verdict" value=""><input type="hidden" name="reason" value=""><button class="btn" type="submit" style="background:linear-gradient(120deg,#5865F2,#404EED);color:#fff;border-color:#7984ff;font-weight:800">◈ إرسال في Discord</button></form>{% endif %}
       </div>
       <div class="report-hero" id="report-summary">
-        <div class="muted">3eN INSPECT · تقرير فحص #{{ r['id'] }}</div>
+        <div class="muted">3EN FIGHT · تقرير فحص #{{ r['id'] }}</div>
         <h2 style="margin-top:10px">نتيجة فحص الجهاز</h2>
         <span class="report-status {{ status_class }}">{{ status_title }}</span>
         <p>{{ status_detail }}</p>
@@ -2416,7 +2416,7 @@ def report_pdf(report_id):
         return reshape(value) if reshape else value
 
     output = BytesIO()
-    doc = SimpleDocTemplate(output, pagesize=A4, rightMargin=13*mm, leftMargin=13*mm, topMargin=15*mm, bottomMargin=15*mm, title="3EN Inspect report #" + str(report_id), author="3EN Inspect Team")
+    doc = SimpleDocTemplate(output, pagesize=A4, rightMargin=13*mm, leftMargin=13*mm, topMargin=15*mm, bottomMargin=15*mm, title="3EN FIGHT report #" + str(report_id), author="3EN FIGHT")
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name="Meta3EN", parent=styles["BodyText"], fontName=font_name, fontSize=8, leading=11, textColor=colors.HexColor("#454b59"), spaceAfter=4, alignment=2 if language == "ar" else 0))
     styles.add(ParagraphStyle(name="Head3EN", parent=styles["Heading2"], fontName=font_name, textColor=colors.HexColor("#b51f42"), spaceBefore=10, spaceAfter=6, alignment=2 if language == "ar" else 0))
@@ -2434,7 +2434,7 @@ def report_pdf(report_id):
     verified = sum(1 for x in list(processes)+list(artifacts) if isinstance(x,dict) and x.get("signature_status")=="verified")
     unverified = sum(1 for x in list(processes)+list(artifacts) if isinstance(x,dict) and x.get("signature_status")=="unverified")
     story = [
-        p("3EN INSPECT TEAM","Title"), p(T("تقرير الفحص رقم ","Inspection report #")+str(report_id),"Heading1"),
+        p("3EN FIGHT","Title"), p(T("تقرير الفحص رقم ","Inspection report #")+str(report_id),"Heading1"),
         p(T("الشخص: ","Person: ")+str(target_label or T("غير محدد","Not specified"))),
         p(T("الجهاز: ","Device: ")+str(r["computer_label"])),
         p(T("الجلسة: ","Session: ")+str(r["session_id"])),
@@ -2740,7 +2740,7 @@ def ingest_report():
 
 @app.get("/health")
 def health():
-    return {"ok":True,"service":"3EN Inspect Team dashboard"}
+    return {"ok":True,"service":"3EN FIGHT dashboard"}
 
 @app.errorhandler(403)
 def forbidden(_): return page('<div class="card"><h2 class="danger">Access denied</h2><p>Your account does not have permission for this page.</p></div>'),403
