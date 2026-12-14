@@ -1,6 +1,6 @@
 from PIL import Image, ImageDraw, ImageFont
 
-# 3EN INSPECT app icon — intentionally matches static/favicon.svg on the website.
+# 3EN FIGHT app icon — intentionally matches static/favicon.svg on the website.
 SIZE = 512
 SCALE = 4
 # Draw in a 64px design grid, then upscale to the full 512px icon.
@@ -66,4 +66,4 @@ im.save(
     format="ICO",
     sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
 )
-print(f"Generated full-size 3EN INSPECT icons: {im.size}; PNG and multi-resolution ICO created.")
+print(f"Generated full-size 3EN FIGHT icons: {im.size}; PNG and multi-resolution ICO created.")
