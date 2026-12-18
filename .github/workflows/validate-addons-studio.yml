@@ -52,3 +52,25 @@ jobs:
               raise SystemExit("Legacy Inspect permission backfill is missing")
           print("Addons Studio static checks passed")
           PY
+
+  build-addons-desktop:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyInstaller
+        run: python -m pip install pyinstaller==6.11.1
+      - name: Build EXE
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name "3EN-ADDONS-TEAM" addons_desktop/launcher.py
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3EN-ADDONS-TEAM-Windows
+          path: dist/3EN-ADDONS-TEAM.exe
+          if-no-files-found: error
+          retention-days: 14
