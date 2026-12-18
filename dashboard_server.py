@@ -820,6 +820,76 @@ footer{color:#697489!important;border-color:rgba(255,255,255,.07)!important;lett
 @media(max-width:760px){header{gap:12px}header>div{flex:1 1 auto}header nav{order:4;width:100%;overflow-x:auto;flex-wrap:nowrap;padding:3px 0 7px}header nav a{white-space:nowrap}.language-toggle{position:static;order:3;margin-inline-start:auto}.wrap{margin:20px auto}.login-shell{margin:14px;border-radius:20px}.grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}.metric{font-size:32px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+<style id="3en-complete-polish">
+/* Unified finishing layer for every dashboard, report, form and creator screen */
+main,section,article{min-width:0}
+.wrap>section:first-child,.wrap>div:first-child{animation:rise-in .42s ease both}
+@keyframes rise-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.eyebrow,.studio-kicker{display:inline-flex;align-items:center;gap:8px;color:#ff91a4;font-size:10px;font-weight:900;letter-spacing:1.8px}
+.eyebrow:before{content:"";width:17px;height:1px;background:#e34a68;box-shadow:0 0 9px #e34a68}
+.wrap h2{line-height:1.45}
+.wrap p{line-height:1.85}
+.wrap .card h2{display:flex;align-items:center;gap:9px}
+.wrap .card h2:before{content:"";width:3px;height:19px;border-radius:5px;background:linear-gradient(#ff8298,#9d2945);box-shadow:0 0 12px #ff496544}
+.wrap .card .card{background:rgba(6,9,16,.55);border-color:rgba(255,255,255,.075);box-shadow:none}
+.wrap form{margin-top:12px}
+.wrap button:not(.studio-tab):not(.language-toggle){font-family:inherit}
+.wrap button.btn,.wrap input[type=submit]{min-height:41px}
+.wrap button:focus-visible,.wrap a:focus-visible,.wrap input:focus-visible,.wrap select:focus-visible,.wrap textarea:focus-visible{outline:2px solid #ff8298;outline-offset:3px}
+.wrap a:not(.btn){text-underline-offset:4px}
+.wrap .muted{color:#9ca7bb}
+.wrap .notice{position:relative;overflow:hidden;background:linear-gradient(110deg,rgba(113,32,54,.28),rgba(24,27,39,.92));border:1px solid rgba(255,112,139,.22);color:#f6dce2}
+.wrap .notice:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:#e34a68}
+.wrap table{margin-top:14px}
+.wrap table tr{transition:background .16s}
+.wrap table td:first-child{border-radius:0 8px 8px 0}
+.wrap table td:last-child{border-radius:8px 0 0 8px}
+.wrap table td a{font-weight:700}
+.wrap .grid>.card{display:flex;flex-direction:column;justify-content:center}
+.wrap .grid>.card>small,.wrap .grid>.card>.muted{font-size:11px;line-height:1.7}
+.wrap .grid>.card .metric{margin:10px 0 5px}
+.wrap input[type=file]{padding:9px;background:#0b0e17;border-style:dashed}
+.wrap input[type=checkbox],.wrap input[type=radio]{width:auto;accent-color:#e34a68}
+.wrap input[type=range]{accent-color:#e34a68}
+.wrap textarea{resize:vertical;min-height:86px;line-height:1.7}
+.wrap select{cursor:pointer}
+.wrap pre{max-height:560px;overflow:auto}
+.login-shell{width:min(100% - 32px,1080px);min-height:500px;grid-template-columns:1.08fr .92fr}
+.login-hero{padding:clamp(28px,5vw,58px)}
+.login-form{display:flex;flex-direction:column;justify-content:center;padding:clamp(26px,4vw,52px)}
+.login-form h2{font-size:clamp(25px,3vw,34px);margin:12px 0}
+.login-form .btn{border-radius:13px;font-size:13px;letter-spacing:.2px}
+.hero-mark{font-size:clamp(58px,8vw,86px)}
+.status-pill{box-shadow:inset 0 1px 0 #ffffff08}
+.studio-hero{position:relative;overflow:hidden;min-height:190px;padding:clamp(22px,3vw,36px);border-color:rgba(255,111,141,.2);background:radial-gradient(ellipse at 88% 0%,rgba(203,46,85,.25),transparent 52%),radial-gradient(ellipse at 4% 100%,rgba(53,67,112,.15),transparent 42%),linear-gradient(135deg,#171a27,#0b0e16);box-shadow:0 22px 65px #0005}
+.studio-hero:after{content:"3EN";position:absolute;left:25px;bottom:-42px;font-size:150px;font-weight:900;letter-spacing:-12px;color:rgba(255,255,255,.018);pointer-events:none}
+.studio-title{font-size:clamp(27px,4vw,40px);letter-spacing:-1.2px;text-shadow:0 8px 30px #0008}
+.studio-pill{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.12);padding:8px 12px}
+.studio-nav{position:sticky;top:82px;z-index:4;padding:9px;border:1px solid rgba(255,255,255,.075);border-radius:15px;background:rgba(9,11,18,.84);backdrop-filter:blur(18px);box-shadow:0 12px 32px #0004}
+.studio-tab{font:800 11px Inter,Arial;transition:.18s}
+.studio-tab:hover{transform:translateY(-2px);border-color:#8b3b52;color:#fff}
+.studio-card{border-color:rgba(255,255,255,.09);border-radius:18px;box-shadow:0 15px 42px #0003;transition:border-color .2s,transform .2s}
+.studio-card:hover{border-color:rgba(255,111,141,.2)}
+.studio-card h3{letter-spacing:-.3px}
+.studio-preview{box-shadow:inset 0 0 30px #0008,0 12px 30px #0004}
+.studio-status{border-color:rgba(255,255,255,.09);background:rgba(8,12,20,.8);line-height:1.7}
+.studio-export{border-color:rgba(255,255,255,.09);background:linear-gradient(120deg,#171824,#0d1019);border-radius:15px}
+.studio-btn.secondary{background:linear-gradient(145deg,#202433,#121621)}
+.studio-actions .studio-btn{min-height:42px}
+.studio-panel{scroll-margin-top:150px}
+#report-list,#staff-list{display:grid;gap:12px}
+#report-list>*,#staff-list>*{min-width:0}
+@media(max-width:760px){
+ .studio-nav{top:8px;overflow-x:auto;flex-wrap:nowrap}
+ .studio-tab{white-space:nowrap;flex:0 0 auto}
+ .studio-hero{min-height:160px}
+ .studio-hero:after{font-size:100px;left:10px;bottom:-25px}
+ .login-shell{min-height:0}
+ .login-hero{min-height:220px}
+ .wrap table{min-width:580px}
+}
+@media(hover:none){.card:hover,.studio-card:hover{transform:none}}
+</style>
 <div class="wrap">{% for msg in get_flashed_messages() %}<div class="notice">{{ msg }}</div>{% endfor %}{{ body|safe }}</div><footer style="text-align:center;padding:18px 12px 24px;color:#778094;font-size:11px;letter-spacing:1px;border-top:1px solid #ffffff10;margin-top:28px">BY:BEV</footer></html>
 """
 
