@@ -1090,7 +1090,7 @@ def addons_studio():
     </style>
     <section class="studio-hero">
       <div><div class="studio-kicker">PRIVATE CREATOR WORKSPACE / 3EN</div><div class="studio-title">ADDONS STUDIO <span style="color:#ff4968">PRO</span></div><p class="muted" style="margin:0">كل أداة مستقلة بإعداداتها ومعاينتها وتصديرها الخاص.</p></div>
-      <div class="studio-pill">● WORKSPACE READY</div>
+      <div class="studio-pill">● WORKSPACE READY</div><a class="studio-pill" style="text-decoration:none;border-color:#8c344b;color:#fff;background:#26121b" href="https://github.com/0bev/lnspector-Team/actions/workflows/build-addons-desktop.yml" target="_blank" rel="noopener">تحميل برنامج EXE / DESKTOP APP</a>
     </section>
     <nav class="studio-nav" aria-label="Addon sections">
       <button class="studio-tab" data-tab="sky" aria-selected="true">01 · SKY MOD</button>
