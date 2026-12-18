@@ -1090,7 +1090,7 @@ def addons_studio():
     </style>
     <section class="studio-hero">
       <div><div class="studio-kicker">PRIVATE CREATOR WORKSPACE / 3EN</div><div class="studio-title">ADDONS STUDIO <span style="color:#ff4968">PRO</span></div><p class="muted" style="margin:0">كل أداة مستقلة بإعداداتها ومعاينتها وتصديرها الخاص.</p></div>
-      <div class="studio-pill">● WORKSPACE READY</div>
+      <div class="studio-pill">● WORKSPACE READY</div><a class="studio-pill" style="text-decoration:none;border-color:#8c344b;color:#fff;background:#26121b" href="https://github.com/0bev/lnspector-Team/actions/workflows/build-addons-desktop.yml" target="_blank" rel="noopener">تحميل برنامج EXE / DESKTOP APP</a>
     </section>
     <nav class="studio-nav" aria-label="Addon sections">
       <button class="studio-tab" data-tab="sky" aria-selected="true">01 · SKY MOD</button>
@@ -1150,7 +1150,9 @@ def addons_studio():
       <div class="studio-layout">
         <div class="studio-card"><div class="studio-kicker">05 / AUDIO DESIGN</div><h3>Sound Library</h3><p class="studio-hint">افصل الأصوات البيئية عن أصوات الواجهة. يمكنك تجربة كل ملف قبل التصدير.</p>
           <label>صوت بيئي (مطر / رياح / ماء)</label><input id="ambient-file" type="file" accept="audio/*"><audio id="ambient-player" controls style="width:100%;margin-top:8px"></audio>
-          <label>صوت واجهة (نقرة / إشعار)</label><input id="ui-file" type="file" accept="audio/*"><audio id="ui-player" controls style="width:100%;margin-top:8px"></audio>
+           <label>صوت القتل (Kill Sound)</label><input id="kill-file" type="file" accept="audio/*"><audio id="kill-player" controls style="width:100%;margin-top:8px"></audio>
+           <label>صوت الطلقات (Gunfire / Bullet Audio)</label><input id="shot-file" type="file" accept="audio/*"><audio id="shot-player" controls style="width:100%;margin-top:8px"></audio>
+           <label>صوت واجهة (نقرة / إشعار)</label><input id="ui-file" type="file" accept="audio/*"><audio id="ui-player" controls style="width:100%;margin-top:8px"></audio>
           <div class="studio-actions"><button class="studio-btn" data-export="sounds">تصدير SOUND فقط</button></div>
         </div>
         <div class="studio-card"><h3>إدارة الملفات الصوتية</h3><div class="studio-status">كل صوت يحفظ في مجلده الخاص داخل الحزمة: audio/ambient و audio/ui.</div><p class="studio-hint">تأكد من امتلاكك حق استخدام الملفات الصوتية التي ترفعها.</p></div>
@@ -1237,7 +1239,7 @@ def addons_studio():
         $(id).addEventListener('change',saveDraft);
       }));
       $('sky-file').addEventListener('change',()=>{const f=$('sky-file').files[0];if(!f)return;const u=URL.createObjectURL(f),img=new Image();img.onload=()=>{skyImage=img;drawSky();URL.revokeObjectURL(u)};img.onerror=()=>{$('sky-status').textContent='تعذر قراءة الصورة.';URL.revokeObjectURL(u)};img.src=u});
-      [['ambient-file','ambient-player'],['ui-file','ui-player']].forEach(([input,player])=>$(input).addEventListener('change',()=>{const f=$(input).files[0];if(f)$(player).src=URL.createObjectURL(f)}));
+      [['ambient-file','ambient-player'],['kill-file','kill-player'],['shot-file','shot-player'],['ui-file','ui-player']].forEach(([input,player])=>$(input).addEventListener('change',()=>{const f=$(input).files[0];if(f)$(player).src=URL.createObjectURL(f)}));
       function settingsFor(section){
         const ids=section==='all'?Object.values(configs).flat():configs[section]||[];
         const out={};ids.forEach(id=>{if(id)out[id.replaceAll('-','_')]=$(id).value});return out;
@@ -1249,7 +1251,7 @@ def addons_studio():
           const previewSections=section==='all'?['sky','environment','boxes','fences']:[section];
           for(const key of previewSections){if(canvases[key]){const png=await new Promise(resolve=>canvases[key].toBlob(resolve,'image/png'));if(png)data.append('preview_'+key,png,key+'-preview.png')}}
           if(section==='all'||section==='sky'){const f=$('sky-file').files[0];if(f)data.append('sky_image',f)}
-          if(section==='all'||section==='sounds'){const a=$('ambient-file').files[0],u=$('ui-file').files[0];if(a)data.append('ambient',a);if(u)data.append('ui_sound',u)}
+          if(section==='all'||section==='sounds'){const a=$('ambient-file').files[0],k=$('kill-file').files[0],s=$('shot-file').files[0],u=$('ui-file').files[0];if(a)data.append('ambient',a);if(k)data.append('kill_sound',k);if(s)data.append('shot_sound',s);if(u)data.append('ui_sound',u)}
           const response=await fetch('/addons/export',{method:'POST',body:data,credentials:'same-origin'});
           if(!response.ok)throw new Error('فشل التصدير ('+response.status+').');
           const blob=await response.blob();
@@ -1337,7 +1339,7 @@ def addons_export():
         if image:
             files["sky/" + image[0]] = image[1]
     if section in ("sounds", "all"):
-        for field, folder in (("ambient", "audio/ambient"), ("ui_sound", "audio/ui")):
+        for field, folder in (("ambient", "audio/ambient"), ("kill_sound", "audio/kill"), ("shot_sound", "audio/gunfire"), ("ui_sound", "audio/ui")):
             audio = read_upload(field, 12 * 1024 * 1024, {
                 "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav",
                 "audio/ogg", "audio/webm", "audio/mp4", "audio/aac", "audio/x-m4a", "audio/flac", "audio/x-flac", "audio/aiff", "audio/x-aiff"
@@ -1380,7 +1382,7 @@ def addons_export():
             bundle.writestr("README.txt",
                 "3EN ADDONS STUDIO - FULL SOURCE PACK\n"
                 "Open manifest.json to see the included files. Each tool has its own settings JSON.\n"
-                "Visual previews, optional sky image, and optional ambient/UI audio are stored in separate folders.\n"
+                "Visual previews, optional sky image, and optional ambient, kill, gunfire, and UI audio are stored in separate folders.\n"
                 "This is an organized configuration/source pack, not a ready-to-install GTA V/FiveM resource.\n"
                 "You must provide compatible game assets and implement the settings in your own resource.\n")
         else:
