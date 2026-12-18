@@ -1150,7 +1150,6 @@ def addons_studio():
       <div class="studio-layout">
         <div class="studio-card"><div class="studio-kicker">05 / AUDIO DESIGN</div><h3>Sound Library</h3><p class="studio-hint">افصل الأصوات البيئية عن أصوات الواجهة. يمكنك تجربة كل ملف قبل التصدير.</p>
           <label>صوت بيئي (مطر / رياح / ماء)</label><input id="ambient-file" type="file" accept="audio/*"><audio id="ambient-player" controls style="width:100%;margin-top:8px"></audio>
-          <label>صوت بيئي (مطر / رياح / ماء)</label><input id="ambient-file" type="file" accept="audio/*"><audio id="ambient-player" controls style="width:100%;margin-top:8px"></audio>
            <label>صوت القتل (Kill Sound)</label><input id="kill-file" type="file" accept="audio/*"><audio id="kill-player" controls style="width:100%;margin-top:8px"></audio>
            <label>صوت الطلقات (Gunfire / Bullet Audio)</label><input id="shot-file" type="file" accept="audio/*"><audio id="shot-player" controls style="width:100%;margin-top:8px"></audio>
            <label>صوت واجهة (نقرة / إشعار)</label><input id="ui-file" type="file" accept="audio/*"><audio id="ui-player" controls style="width:100%;margin-top:8px"></audio>
