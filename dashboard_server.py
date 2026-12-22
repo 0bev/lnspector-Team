@@ -1815,9 +1815,9 @@ def report_detail(report_id):
     defender_history = report_data.get("defender_history", []) if isinstance(report_data.get("defender_history", []), list) else []
     usb_device_history = report_data.get("usb_device_history", []) if isinstance(report_data.get("usb_device_history", []), list) else []
     try:
-        process_match_count = int(report_data.get("indicator_match_count", len(findings)) or 0)
+        reported_total = int(report_data.get("indicator_match_count", 0) or 0)
         file_match_count = int(report_data.get("file_indicator_match_count", len(artifact_findings)) or 0)
-        match_count = process_match_count + file_match_count
+        match_count = max(reported_total, len(findings) + file_match_count)
     except (ValueError, TypeError):
         match_count = len(findings) + len(artifact_findings)
     process_count = int(report_data.get("process_count", len(processes)) or 0)
