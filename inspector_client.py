@@ -18,7 +18,7 @@ from tkinter import filedialog, messagebox, ttk
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-APP = "3EN FIGHT"
+APP = "3EN INSPECT"
 
 
 SAUDI_TZ = timezone(timedelta(hours=3), "AST")
@@ -1649,7 +1649,7 @@ def collect_processes(progress):
 class InspectorApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("3EN FIGHT")
+        self.title("3EN INSPECT")
         self.geometry("820x560")
         # PyInstaller --onedir stores bundled assets under sys._MEIPASS (usually _internal).
         # Keep the PNG PhotoImage alive for the lifetime of the Tk window.
@@ -1723,7 +1723,7 @@ class InspectorApp(tk.Tk):
         canvas.create_rectangle(10, 10, width-10, height-10, outline="#9b174c", width=2)
         canvas.create_rectangle(10, 10, width-10, 58, fill="#090811", outline="#52152e", width=1)
         canvas.create_text(34, 34, text="♛", fill=pink, font=("Segoe UI Symbol", 24, "bold"), anchor="w")
-        canvas.create_text(76, 34, text="3EN FIGHT", fill=white, font=("Segoe UI", 19, "bold"), anchor="w")
+        canvas.create_text(76, 34, text="3EN INSPECT", fill=white, font=("Segoe UI", 19, "bold"), anchor="w")
         canvas.create_text(width-38, 34, text="×", fill=pink, font=("Segoe UI", 22), anchor="center")
         canvas.create_text(42, 92, text="◇", fill=pink, font=("Segoe UI", 29), anchor="w")
         canvas.create_text(92, 92, text="End-User License Agreement", fill=white, font=("Segoe UI", 22, "bold"), anchor="w")
@@ -1734,23 +1734,19 @@ class InspectorApp(tk.Tk):
         canvas.create_rectangle(card_x1, card_y1, card_x2, card_y2, fill="#090a12", stipple="gray50", outline="#67213f", width=2)
         canvas.create_rectangle(card_x1+16, card_y1+18, card_x1+21, card_y2-18, fill=pink, outline="")
         terms = [
-            ("By using 3EN FIGHT, you agree to this limited inspection.", 13, white, "normal"),
+            ("By using 3EN INSPECT, you agree to this limited inspection.", 13, white, "normal"),
             ("1. AUTHORIZATION", 12, pink, "bold"),
             ("Only run this scan on your own device or with the device owner's permission.", 10, white, "normal"),
             ("2. WHAT IS CHECKED", 12, pink, "bold"),
-            ("Running process names, targeted FiveM / GTA V files, and Windows app execution history for up to 30 days (app name, available file path, approximate last-run time).", 10, white, "normal"),
-            ("Selected game logs/resources are checked locally; only matched names, paths, and line numbers are sent. App history is limited to names, available paths, and approximate last-run times.", 10, white, "normal"),
+            ("Running process metadata related to FiveM / GTA V is checked for this inspection only.", 10, white, "normal"),
+            ("Selected FiveM files, resource/configuration text, and CitizenFX logs are analyzed locally. Only matching indicators, file metadata, and relevant line numbers are included in the report.", 10, white, "normal"),
             ("3. WHAT IS NEVER COLLECTED", 12, pink, "bold"),
-            ("No personal folders, browser data, chats, photos, passwords or personal documents are collected.", 10, white, "normal"),
-            ("No Recycle Bin, USB, Defender, browser history, or personal documents. Only Windows Prefetch app-execution records for up to 30 days are reviewed.", 10, white, "normal"),
-            ("Prefetch times are approximate; some application paths may be unavailable. No network destinations or traffic details are collected.", 10, white, "normal"),
-            ("No file contents are uploaded; no files are changed, deleted or executed.", 10, white, "normal"),
-            ("4. REPORT", 12, pink, "bold"),
-            ("Starting the scan sends this limited report to the assigned inspector. Indicators are not proof of cheating.", 10, white, "normal"),
-            ("5. DESKTOP SCREENSHOT", 12, pink, "bold"),
-            ("By clicking I AGREE, you authorize one desktop screenshot at the end of this inspection.", 10, white, "normal"),
-            ("A visible capture notice and image preview will appear. The image is sent only if you confirm after reviewing it.", 10, white, "normal"),
-            ("If you decline sending the image, the inspection report will still be sent without it.", 10, white, "normal"),
+            ("No browser history, chats, photos, passwords, personal documents, USB history, Defender history, or Windows Prefetch history is collected.", 10, white, "normal"),
+            ("No network traffic, remote access, game memory, or protected anti-cheat data is inspected.", 10, white, "normal"),
+            ("File contents are never uploaded. The tool does not modify, delete, or execute inspected files.", 10, white, "normal"),
+            ("4. REPORT & LIMITATIONS", 12, pink, "bold"),
+            ("Only the limited inspection report is sent to the assigned inspector after the scan. A matching indicator is a lead for human review, not proof of cheating.", 10, white, "normal"),
+            ("No screenshot is captured. Detection is not guaranteed; renamed, memory-only, encrypted, or unknown tools may not be visible, and false positives are possible.", 10, white, "normal"),
         ]
         y = card_y1 + 30
         for text, size, color, weight in terms:
@@ -1761,7 +1757,7 @@ class InspectorApp(tk.Tk):
         agree = tk.Button(self, text="✓  I AGREE", command=self._accept_consent, bg="#f22979", fg="#160711", activebackground="#ff5796", activeforeground="#160711", relief="flat", bd=0, font=("Segoe UI", 11, "bold"), padx=24, pady=10, cursor="hand2")
         canvas.create_window(width-292, height-70, window=decline)
         canvas.create_window(width-140, height-70, window=agree)
-        canvas.create_text(34, height-25, text="3EN FIGHT  •  SECURITY FIRST  •  ALL RIGHTS RESERVED", fill="#c9a6b9", font=("Segoe UI", 8, "bold"), anchor="w")
+        canvas.create_text(34, height-25, text="3EN INSPECT  •  SECURITY FIRST  •  ALL RIGHTS RESERVED", fill="#c9a6b9", font=("Segoe UI", 8, "bold"), anchor="w")
         self.bind("<Escape>", lambda _event: self.destroy())
     def _accept_consent(self):
         # Consent and scan launch are deliberately separate actions.
@@ -1780,7 +1776,7 @@ class InspectorApp(tk.Tk):
         header = tk.Frame(shell, bg="#0d0a13", padx=18, pady=14,
                           highlightbackground="#5a1b3a", highlightthickness=1)
         header.pack(fill="x")
-        tk.Label(header, text="♛  3EN FIGHT", bg="#0d0a13", fg="#f8f4f8",
+        tk.Label(header, text="♛  3EN INSPECT", bg="#0d0a13", fg="#f8f4f8",
                  font=("Segoe UI", 19, "bold")).pack(side="left")
         tk.Label(header, text="CONSENT RECORDED", bg="#0d0a13", fg="#62e0b0",
                  font=("Segoe UI", 9, "bold")).pack(side="right")
@@ -1802,7 +1798,7 @@ class InspectorApp(tk.Tk):
         tk.Button(buttons, text="YES — START SCAN", command=self.start, bg="#f22979", fg="#160711",
                   activebackground="#ff5796", relief="flat", font=("Segoe UI", 11, "bold"),
                   padx=26, pady=12, cursor="hand2").pack(side="left", padx=8)
-        tk.Label(shell, text="3EN FIGHT  •  ALL RIGHTS RESERVED", bg="#08070d",
+        tk.Label(shell, text="3EN INSPECT  •  ALL RIGHTS RESERVED", bg="#08070d",
                  fg="#8f7c8b", font=("Segoe UI", 8, "bold")).pack(anchor="w")
 
     def _build_client_complete_screen(self):
@@ -1813,7 +1809,7 @@ class InspectorApp(tk.Tk):
         header = tk.Frame(shell, bg="#0d0a13", padx=18, pady=14,
                           highlightbackground="#5a1b3a", highlightthickness=1)
         header.pack(fill="x")
-        tk.Label(header, text="♛  3EN FIGHT", bg="#0d0a13", fg="#f8f4f8",
+        tk.Label(header, text="♛  3EN INSPECT", bg="#0d0a13", fg="#f8f4f8",
                  font=("Segoe UI", 19, "bold")).pack(side="left")
         tk.Label(shell, text="SCAN COMPLETED", bg="#08070d", fg="#ff2b78",
                  font=("Segoe UI", 25, "bold")).pack(pady=(88, 20))
@@ -1827,7 +1823,7 @@ class InspectorApp(tk.Tk):
         self.retry_report_button.pack_forget()
         tk.Button(shell, text="CLOSE", command=self.destroy, bg="#24101c", fg="#ff75a9",
                   relief="flat", font=("Segoe UI", 10, "bold"), padx=28, pady=10).pack(pady=8)
-        tk.Label(shell, text="3EN FIGHT  •  ALL RIGHTS RESERVED", bg="#08070d",
+        tk.Label(shell, text="3EN INSPECT  •  ALL RIGHTS RESERVED", bg="#08070d",
                  fg="#8f7c8b", font=("Segoe UI", 8, "bold")).pack(side="bottom", anchor="w")
 
     def _build_progress_screen(self):
@@ -1847,7 +1843,7 @@ class InspectorApp(tk.Tk):
                  font=("Segoe UI Symbol", 24, "bold")).pack(side="left")
         brand = tk.Frame(header, bg="#0d0a12")
         brand.pack(side="left", padx=(10, 0))
-        tk.Label(brand, text="3EN FIGHT", bg="#0d0a12", fg=WHITE,
+        tk.Label(brand, text="3EN INSPECT", bg="#0d0a12", fg=WHITE,
                  font=("Segoe UI", 18, "bold")).pack(anchor="w")
         tk.Label(brand, text="FIVEM SECURITY INSPECTION", bg="#0d0a12", fg=RED,
                  font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(1, 0))
@@ -1910,7 +1906,7 @@ class InspectorApp(tk.Tk):
         tk.Label(progress_card, textvariable=self.progress_status, bg="#0a0810",
                  fg="#c8bdc9", font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(10, 0))
 
-        tk.Label(shell, text="AUTHORIZED SESSION  •  3EN FIGHT",
+        tk.Label(shell, text="AUTHORIZED SESSION  •  3EN INSPECT",
                  bg=BG, fg="#766b78", font=("Segoe UI", 8, "bold")).pack(anchor="center")
 
     def _change_language(self, _event=None):
@@ -2016,11 +2012,11 @@ class InspectorApp(tk.Tk):
             messagebox.showerror(APP, self._t("تعذر التحقق من صلاحية الجلسة. لم يبدأ الفحص حفاظًا على منع التكرار. ", "Could not validate the session. Inspection did not start to prevent reuse. ") + type(exc).__name__)
             return
 
-        # The I AGREE action on the preceding consent screen authorizes one screenshot.
-        self.desktop_screenshot_opted_in = True
+        # This release is metadata-only: screenshots and screen capture are disabled.
+        self.desktop_screenshot_opted_in = False
         self.desktop_screenshot_base64 = None
         self.desktop_screenshot_captured_at = None
-        self.desktop_screenshot_status = "awaiting_capture"
+        self.desktop_screenshot_status = "not_collected"
 
         self.scan_stage = "progress"
         self.scan_running = True
@@ -2031,7 +2027,8 @@ class InspectorApp(tk.Tk):
         """Collect only narrow game-related evidence; never inspect general personal activity."""
         try:
             all_processes = collect_processes(self.update_progress)
-            recent_apps = collect_recent_apps(all_processes, self.update_progress, [], self.lang)
+            # No Prefetch or general app-execution history is collected.
+            recent_apps = []
             processes = [
                 row for row in all_processes
                 if row.get("indicator_matches") or row.get("game_context")
@@ -2106,12 +2103,12 @@ class InspectorApp(tk.Tk):
                 return value
 
             self.report = {
-                "product": "3EN FIGHT",
-                "signature": "3EN FIGHT",
+                "product": "3EN INSPECT",
+                "signature": "3EN INSPECT",
                 "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "device_label": "Windows device",
                 "platform": platform.system() + " " + platform.release(),
-                "scan_scope": "Limited to running process metadata, targeted FiveM/GTA V files and selected game logs/resources, plus Windows Prefetch app-execution metadata for up to 30 days (application name, resolvable executable path, approximate last-run time). Prefetch timestamps are approximate and some paths may be unavailable. No network destinations, browser data, chats, photos, passwords, or personal documents are collected. A desktop screenshot is collected only after the disclosed consent, preview, and send confirmation.",
+                "scan_scope": "Limited to running process metadata related to FiveM/GTA V, targeted FiveM/GTA V files, selected CitizenFX logs, and game resource/configuration text. No Prefetch history, screenshots, network traffic, browser data, chats, passwords, or personal documents are collected. No inspected files are changed, deleted, or executed.",
                 "process_count": len(processes),
                 "indicator_match_count": len(matches) + len(file_matches),
                 "unique_indicator_file_count": evidence_quality["unique_indicator_file_count"],
@@ -2147,8 +2144,8 @@ class InspectorApp(tk.Tk):
                 "signature_verified_count": sum(1 for row in list(processes) + list(files) if row.get("signature_status") == "verified"),
                 "signature_unverified_count": sum(1 for row in list(processes) + list(files) if row.get("signature_status") == "unverified"),
                 "game_process_context": sorted({game for proc in processes for game in proc.get("game_context", [])}),
-                "desktop_screenshot_status": self.desktop_screenshot_status,
-                "note": "Privacy-limited inspection. Includes Windows Prefetch execution metadata for up to 30 days: application name, available executable path, and approximate last-run time. This is not a complete or guaranteed history. Targeted FiveM/GTA V indicators, including the Salient SecurityHealthService path signature, require human review and are not proof by filename alone. A desktop screenshot is included only after consent, preview, and send confirmation.",
+                "desktop_screenshot_status": "not_collected",
+                "note": "Privacy-limited FiveM inspection. Targeted process, file, log, and resource indicators require human review and are not proof by filename alone. No screenshot, Prefetch history, personal documents, or network traffic is collected. Unknown, renamed, encrypted, or memory-only tools may not be detected.",
                 "processes": safe_processes,
             }
             self.report = redact_private_paths(self.report)
@@ -2165,16 +2162,13 @@ class InspectorApp(tk.Tk):
         # Show completion first. Optional capture requires a separate explicit opt-in.
         self.scan_stage = "complete"
         self._build()
-        if getattr(self, "desktop_screenshot_opted_in", False):
-            self.after(250, self._offer_desktop_screenshot)
-        else:
-            self.after(250, lambda: self.send_report(auto=True))
+        self.after(250, lambda: self.send_report(auto=True))
 
     def _offer_desktop_screenshot(self):
         # The device owner already authorized one capture in the consent terms.
         # The visible notice and preview remain; sending still requires a separate confirmation.
         notice = tk.Toplevel(self)
-        notice.title("3EN FIGHT — SCREENSHOT CAPTURE")
+        notice.title("3EN INSPECT — SCREENSHOT CAPTURE")
         notice.configure(bg="#100d15")
         notice.resizable(False, False)
         notice.attributes("-topmost", True)
@@ -2212,7 +2206,7 @@ class InspectorApp(tk.Tk):
     def _show_screenshot_preview(self, image):
         from PIL import Image, ImageTk
         preview = tk.Toplevel(self)
-        preview.title("3EN FIGHT — Screenshot Preview")
+        preview.title("3EN INSPECT — Screenshot Preview")
         preview.configure(bg="#08070d")
         preview.geometry("900x680")
         preview.minsize(700, 520)
@@ -2258,7 +2252,7 @@ class InspectorApp(tk.Tk):
         shell.pack(fill="both", expand=True)
         header = tk.Frame(shell, bg="#0d0a13", padx=16, pady=11, highlightbackground="#5a1b3a", highlightthickness=1)
         header.pack(fill="x")
-        tk.Label(header, text="♛  3EN FIGHT", bg="#0d0a13", fg="#f8f4f8", font=("Segoe UI", 17, "bold")).pack(side="left")
+        tk.Label(header, text="♛  3EN INSPECT", bg="#0d0a13", fg="#f8f4f8", font=("Segoe UI", 17, "bold")).pack(side="left")
         tk.Label(header, text="INSPECTION REPORT  •  FIVE M / GTA V", bg="#0d0a13", fg="#ff4b91", font=("Segoe UI", 9, "bold")).pack(side="right")
         title = tk.Frame(shell, bg="#08070d")
         title.pack(fill="x", pady=(14, 10))
@@ -2375,7 +2369,7 @@ class InspectorApp(tk.Tk):
             messagebox.showinfo(APP, "ابدأ الفحص أولاً.")
             return
         path = filedialog.asksaveasfilename(defaultextension=".pdf",
-                    filetypes=[("PDF report", "*.pdf")], initialfile="3EN-Fight-Full-Report.pdf")
+                    filetypes=[("PDF report", "*.pdf")], initialfile="3EN-Inspect-Full-Report.pdf")
         if not path:
             return
         try:
@@ -2442,7 +2436,7 @@ class InspectorApp(tk.Tk):
             styles["Title"].fontName = pdf_font
             doc = SimpleDocTemplate(path, pagesize=A4, rightMargin=13*mm, leftMargin=13*mm, topMargin=15*mm, bottomMargin=15*mm)
             story = [
-                Paragraph("3EN FIGHT", styles["BrandTitle"]),
+                Paragraph("3EN INSPECT", styles["BrandTitle"]),
                 Paragraph(pdf_text(T("تقرير فحص أمني", "Security Inspection Report")), styles["Heading2"]),
                 Paragraph(pdf_text(T("وقت إنشاء التقرير — توقيت السعودية: ", "Report generated — Saudi Arabia time: ") + format_saudi_time(report.get("created_at"), language)), styles["MutedNote"]),
                 Spacer(1, 5*mm)
