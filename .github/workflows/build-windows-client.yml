@@ -18,6 +18,7 @@ on:
       - "inspector_team.py"
       - "make_icon.py"
       - "3en-inspect-hero.jpg"
+      - "static/favicon.svg"
       - ".github/workflows/build-windows-client.yml"
 
 permissions:
