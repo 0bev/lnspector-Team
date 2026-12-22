@@ -1,16 +1,17 @@
-# 3EN FIGHT
-**by: BEV**
+# 3EN INSPECT
+**3EN INSPECT · FiveM Security Intelligence**
 
-A consent-based Windows inspection client with a Flask reporting dashboard.
+A consent-based Windows inspection client with a Flask reporting dashboard, focused on defensive FiveM / GTA V evidence review.
 
 ## Current client scope
-- Requires an explicit consent checkbox and a confirmation before scanning.
-- Lists running process metadata and computes SHA-256 hashes for readable process executables.
-- Adds basic FiveM/Fortnite process context and configurable name-based indicators for manual review.
-- Scans running process names, executable paths, and SHA-256 hashes only; it does not scan personal folders, startup entries, the Recycle Bin, or capture screenshots.
-- Requires explicit confirmation before uploading the report to the dashboard.
-- Does not read browser data, credentials, personal documents, keystrokes, or memory; it does not provide remote control.
-- The current indicators are heuristics only. They are not proof of cheating, and they can miss tools or flag legitimate software.
+- Requires the device owner's consent and a separate explicit start action before scanning.
+- Collects running process metadata, then reports only FiveM / GTA V-related processes or maintained indicator matches.
+- Inspects bounded FiveM / CitizenFX / GTA V installation files, selected game logs, and resource/configuration text.
+- Performs local SHA-256 and Authenticode checks on selected game executables and plugins; binary string indicators remain heuristic.
+- Uploads only a limited report containing relevant metadata, indicator names, evidence source, and matching line numbers. Full log/source contents are not uploaded.
+- Does not collect screenshots, webcam/microphone data, browser history, chats, passwords, personal documents, Windows Prefetch, Defender history, USB history, Recycle Bin contents, network traffic, or game memory.
+- Never executes, modifies, or deletes inspected files and does not provide remote control.
+- Indicators are leads for human review, not proof. False positives are possible and unknown, renamed, encrypted, or memory-only tools may not be detected.
 
 ## Dashboard
 The optional Flask dashboard in `dashboard_server.py` supports staff login/permissions, two-hour one-use inspection session codes, report storage, report details, PDF downloads, audit events, and optional Discord webhook notifications.
