@@ -1,5 +1,5 @@
 """
-O(tional central dashboard for 3EN FIGHT.
+O(tional central dashboard for 3EN INSPECT.
 Run with: python dashboard_server.py
 Environment:
   INSPECTOR_OWNER_USER (default: owner)
@@ -479,7 +479,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
     def safe(value, limit=900):
         return str(value or 'غير متاح').replace('\x00', '')[:limit]
 
-    target_name, target_username, target_discord_id, report_time, report_source = 'غير مسجل', '', '', now(), '3EN FIGHT desktop client'
+    target_name, target_username, target_discord_id, report_time, report_source = 'غير مسجل', '', '', now(), '3EN INSPECT desktop client'
     try:
         with db() as con:
             row = con.execute("SELECT r.created_at,r.submitted_by,s.target_label,s.target_nickname,s.target_username,s.target_discord_id FROM reports r LEFT JOIN inspection_sessions s ON s.display_code=r.session_id WHERE r.id=?", (report_id,)).fetchone()
@@ -553,7 +553,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
         'footer': {'text': 'BY:BEV'}
     }
     message = {
-        'username': '3EN FIGHT',
+        'username': '3EN INSPECT',
         'content': None,
         'embeds': [embed],
         'allowed_mentions': {'parse': [], 'users': mention_ids}
@@ -585,7 +585,7 @@ def notify_discord(report_id, session_code, computer, summary, report=None, verd
             pdf_report['discord_export_scope'] = 'Clean review: detailed inspection evidence intentionally omitted from Discord.'
         pdf_report = localize_timestamp_fields(pdf_report, report.get('interface_language', 'ar'))
         raw = json.dumps(pdf_report, ensure_ascii=False, indent=2, default=str)[:90000]
-        story = [Paragraph('3EN FIGHT — INSPECTION REPORT', styles['Title']),
+        story = [Paragraph('3EN INSPECT — INSPECTION REPORT', styles['Title']),
             Paragraph('Report #' + escape(str(report_id)), styles['Heading1']), Spacer(1, 4*mm),
             Paragraph('<b>Reviewer classification:</b> ' + escape(verdict_title), styles['DiscordMeta']),
             Paragraph('<b>Reviewer reason:</b> ' + escape(reason), styles['DiscordMeta']),
@@ -649,7 +649,7 @@ def trigger_session_build(code):
         return False, "اضبط GITHUB_ACTIONS_TOKEN وPUBLIC_DASHBOARD_URL في إعدادات الاستضافة."
     url = f"https://api.github.com/repos/{GITHUB_REPOSITORY}/actions/workflows/build-windows-client.yml/dispatches"
     body = json.dumps({"ref": os.environ.get("GITHUB_DEFAULT_BRANCH", "main"), "inputs": {"session_code": code, "dashboard_url": PUBLIC_DASHBOARD_URL}}).encode()
-    req = urllib.request.Request(url, data=body, headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"3eN-Fight-Dashboard"}, method="POST")
+    req = urllib.request.Request(url, data=body, headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"3EN-INSPECT-Dashboard"}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=12) as response:
             return response.status in (201, 204), "تم إرسال طلب بناء ملف الفحص."
@@ -663,7 +663,7 @@ def trigger_session_build(code):
 def github_api_json(path):
     if not GITHUB_ACTIONS_TOKEN: return None
     url = "https://api.github.com/repos/" + GITHUB_REPOSITORY + path
-    req = urllib.request.Request(url, headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"3eN-Fight-Dashboard"})
+    req = urllib.request.Request(url, headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"3EN-INSPECT-Dashboard"})
     with urllib.request.urlopen(req, timeout=12) as response: return json.loads(response.read().decode("utf-8"))
 
 def log_action(actor, action):
@@ -733,7 +733,7 @@ document.addEventListener('DOMContentLoaded', function(){
  "منصة الجلسات والتقارير":"Sessions & Reports Platform","الرئيسية":"Home","التقارير":"Reports","اختبار Discord":"Discord Test","الجلسات":"Sessions","الموظفون والحسابات":"Staff & Accounts","سجل الأحداث":"Activity Log","تسجيل الخروج":"Log out",
  "اختبار Webhook ديسكورد":"Discord Webhook Test","يرسل رسالة اختبار فقط إلى الروم المرتبط بالرابط المخزن في Render، بدون إرسال أي بيانات فحص أو إظهار الرابط السري.":"Sends a test message only to the channel connected to the Webhook stored in Render. No inspection data or secret URL is shared.","إرسال رسالة اختبار للروم":"Send test message to channel","ملاحظة: وجود الرابط لا يضمن صلاحيته؛ زر الاختبار يتحقق من الرد الفعلي من Discord.":"Note: A configured URL does not guarantee validity. The test button checks Discord's actual response.",
  "مرحباً بك في Inspect":"Welcome to Inspect","إدارة جلسات الفحص ومراجعة النتائج والتقارير من لوحة واحدة.":"Manage inspection sessions, review results, and view reports from one dashboard.","＋ بدء جلسة فحص جديدة":"＋ Start a new inspection session","إجمالي الجلسات":"Total sessions","كل الجلسات المسجلة":"All registered sessions","انتظار النتائج":"Awaiting results","جلسات لم يصل تقريرها بعد":"Sessions with no report yet","التقارير المكتملة":"Completed reports","تقارير وصلت إلى اللوحة":"Reports received by the dashboard","أعضاء الفريق":"Team members","حسابات الفريق المسجلة":"Registered team accounts","آخر التقارير":"Latest reports","رقم التقرير":"Report ID","الجلسة":"Session","الجهاز":"Device","وقت الاستلام (UTC)":"Received at (UTC)","الملخص":"Summary","لا توجد تقارير حتى الآن. أنشئ جلسة وشارك ملف الفحص بعد موافقة صاحب الجهاز.":"No reports yet. Create a session and share the inspection file only with the device owner after obtaining consent.","آخر الجلسات":"Latest sessions","كود الجلسة":"Session code","أنشأها":"Created by","وقت الإنشاء":"Created at","الانتهاء":"Expires at","الحالة":"Status","بانتظار التقرير":"Awaiting report","مكتملة":"Completed",
- "تم إنشاء الجلسة":"Session created","الشخص:":"Person:","صالح لمدة ساعتين ويقبل تقريراً واحداً. شارك الملف مع صاحب الجهاز فقط وبعد موافقته.":"Valid for two hours and accepts one report. Share the file only with the device owner and only after consent.","ملف الفحص الخاص بهذه الجلسة":"Inspection file for this session","⬇ تحميل ملف الفحص (EXE)":"⬇ Download inspection file (EXE)","بعد التحميل، شغّل ملف 3eN-Fight- .exe بعد موافقة صاحب الجهاز.":"After downloading, run the 3eN-Fight- .exe file only with the device owner's consent.","نسخ كود الجلسة":"Copy session code","العودة إلى الجلسات":"Back to sessions",
+ "تم إنشاء الجلسة":"Session created","الشخص:":"Person:","صالح لمدة ساعتين ويقبل تقريراً واحداً. شارك الملف مع صاحب الجهاز فقط وبعد موافقته.":"Valid for two hours and accepts one report. Share the file only with the device owner and only after consent.","ملف الفحص الخاص بهذه الجلسة":"Inspection file for this session","⬇ تحميل ملف الفحص (EXE)":"⬇ Download inspection file (EXE)","بعد التحميل، شغّل ملف 3EN-INSPECT- .exe بعد موافقة صاحب الجهاز.":"After downloading, run the 3EN-INSPECT- .exe file only with the device owner's consent.","نسخ كود الجلسة":"Copy session code","العودة إلى الجلسات":"Back to sessions",
  "جلسات الفحص":"Inspection sessions","أنشئ كوداً مؤقتاً لفحص بموافقة صاحب الجهاز. يلزم أخذ موافقة صاحب الجهاز قبل التشغيل.":"Create a temporary inspection code with the device owner's consent. Consent is required before running the file.","اسم الشخص أو معرّفه":"Person's name or ID","إنشاء جلسة وملف فحص":"Create session and inspection file","الكود":"Code","الشخص":"Person","الإنشاء (UTC)":"Created (UTC)","ينتهي (UTC)":"Expires (UTC)","تحميل الملف (UTC)":"File downloaded (UTC)","استلام التقرير (UTC)":"Report received (UTC)",
  "مركز التقارير":"Reports Center","سجل منظم لنتائج الفحص، مع بيانات الجهاز والجلسة وحالة المؤشرات وتصدير PDF لكل تقرير.":"Organized inspection results with device and session details, indicator status, and PDF export for each report.","إجمالي التقارير المعروضة":"Total reports shown","تقارير تحتاج مراجعة":"Reports requiring review","لم تظهر مؤشرات مطابقة":"No matching indicators found","كل الحالات":"All statuses","تحتاج مراجعة":"Needs review","لم تظهر مؤشرات":"No indicators found","تحديث":"Refresh","تقرير #":"Report #","العمليات المفحوصة":"Processes inspected","المؤشرات المطابقة":"Matching indicators","مصدر التقرير":"Report source","عرض التقرير الكامل":"View full report","⬇ تصدير PDF":"⬇ Export PDF","🗑 حذف التقرير":"🗑 Delete report","محفوظ":"Saved","لا توجد تقارير تطابق البحث الحالي.":"No reports match your search.","لا توجد تقارير محفوظة حتى الآن. بعد إرسال أول فحص ستظهر النتائج هنا.":"No reports saved yet. Results will appear here after the first inspection is submitted.",
  "← رجوع للتقارير":"← Back to reports","⬇ تنزيل التقرير PDF":"⬇ Download report PDF","▤ عرض بطاقات العمليات":"▤ View process cards","◈ إرسال في Discord":"◈ Send to Discord","نتيجة فحص الجهاز":"Device inspection result","وقت الاستلام:":"Received:","العمليات المفحوصة":"Processes inspected","مؤشرات المطابقة":"Matching indicators","عناصر الملفات المفحوصة":"File artifacts inspected","النتيجة والتوصية":"Result & recommendation","الملفات والعمليات":"Files & processes","أسماء الملفات ومساراتها وأوقات التشغيل وتواريخ الملفات المتاحة. تاريخ إنشاء الملف لا يثبت وقت تنزيله بدقة.":"Available file names, paths, process start times, and file dates. A file creation date does not prove its exact download time.","مشتبه به — يحتاج مراجعة":"Suspicious — review required","اسم العملية":"Process name","اسم الملف":"File name","المسار الكامل":"Full path","وقت بدء التشغيل (UTC)":"Process start time (UTC)","تاريخ إنشاء الملف (UTC)":"File created (UTC)","تاريخ تعديل الملف (UTC)":"File modified (UTC)","علامة تنزيل من الإنترنت":"Internet download mark","موجودة — لا تحدد وقت التنزيل بدقة":"Present — does not identify the exact download time","سبب الاشتباه":"Reason for suspicion","مؤشرات داخل ملف ثنائي — تحتاج مراجعة":"Binary-file indicators — review required","تخصيص ذاكرة داخل عملية أخرى":"Remote-process memory allocation","كتابة بيانات في ذاكرة عملية أخرى":"Writing to another process memory","قراءة بيانات من ذاكرة عملية أخرى":"Reading another process memory","إنشاء مسار تنفيذ داخل عملية أخرى":"Creating a thread in another process","إنشاء مسار تنفيذ منخفض المستوى داخل عملية أخرى":"Low-level remote thread creation","جدولة إجراء داخل مسار تنفيذ آخر":"Queueing an APC in another thread","تثبيت خطاف لمراقبة أحداث Windows":"Installing a Windows event hook","فتح مقبض لعملية أخرى":"Opening another process handle","لا توجد بيانات عمليات في هذا التقرير.":"No process data in this report.","ما فيه ملفات تطابق البحث.":"No files match your search.","آثار الملفات والألعاب · Recent / Downloads / Temp / Recycle Bin":"File & game traces · Recent / Downloads / Temp / Recycle Bin","بيانات وصفية فقط: الاسم والمسار والحجم والتواريخ. لا يمكن ضمان ظهور كل ملف محذوف نهائيًا.":"Metadata only: name, path, size, and dates. Not every permanently deleted file can be recovered or listed.","وصل الفحص إلى الحد الأعلى للعناصر؛ قد توجد عناصر إضافية لم تُدرج.":"The inspection reached the item limit; additional items may not be listed.","مؤشر يحتاج مراجعة":"Indicator requires review","المسار":"Path","الحجم":"Size","آخر تعديل (UTC)":"Last modified (UTC)","لم تُجمع عناصر ملفات من المواقع المحددة أو أن النظام ليس Windows.":"No file artifacts were collected from the selected locations, or the system is not Windows.",
@@ -961,7 +961,7 @@ def discord_api_get(path, access_token):
     req = urllib.request.Request("https://discord.com/api/v10" + path, headers={
         "Authorization": "Bearer " + access_token,
         "Accept": "application/json",
-        "User-Agent": "3eN-Fight-Team"
+        "User-Agent": "3EN-INSPECT-Team"
     })
     with urllib.request.urlopen(req, timeout=15) as response:
         return json.loads(response.read().decode("utf-8"))
@@ -977,7 +977,7 @@ def discord_guild_member_name(discord_user_id):
     req = urllib.request.Request("https://discord.com/api/v10" + member_path, headers={
         "Authorization": "Bot " + DISCORD_BOT_TOKEN,
         "Accept": "application/json",
-        "User-Agent": "3eN-Fight-Team"
+        "User-Agent": "3EN-INSPECT-Team"
     })
     with urllib.request.urlopen(req, timeout=12) as response:
         member = json.loads(response.read().decode("utf-8"))
@@ -1039,7 +1039,7 @@ def discord_callback():
     token_req = urllib.request.Request("https://discord.com/api/v10/oauth2/token", data=token_data, headers={
         "Content-Type": "application/x-www-form-urlencoded",
         "Accept": "application/json",
-        "User-Agent": "3eN-Fight-Team"
+        "User-Agent": "3EN-INSPECT-Team"
     }, method="POST")
     try:
         with urllib.request.urlopen(token_req, timeout=15) as response:
@@ -1144,9 +1144,9 @@ def discord_test():
             result_detail = "أضف DISCORD_WEBHOOK_URL في Environment داخل Render. تأكد من نسخ رابط Webhook كاملًا وليس رابط الروم."
         else:
             test_message = {
-                "username": "3EN FIGHT",
+                "username": "3EN INSPECT",
                 "embeds": [{
-                    "title": "✅ اختبار اتصال 3EN FIGHT",
+                    "title": "✅ اختبار اتصال 3EN INSPECT",
                     "description": "نجح الاتصال بين Render وDiscord. هذا اختبار فقط، ولم يتم إرسال بيانات فحص.",
                     "color": 6475877,
                     "fields": [
@@ -1205,7 +1205,7 @@ def discord_test():
         result_detail = "لا يظهر في إعدادات Render رابط صالح يبدأ بـ https://discord.com/api/webhooks/ أو https://discordapp.com/api/webhooks/."
     return page("""
     <section class="card" style="max-width:850px;margin:25px auto">
-      <div class="eyebrow">3EN FIGHT · CONNECTION CHECK</div>
+      <div class="eyebrow">3EN INSPECT · CONNECTION CHECK</div>
       <h2 style="font-size:24px;margin-top:10px">اختبار Webhook ديسكورد</h2>
       <p class="muted">يرسل رسالة اختبار فقط إلى الروم المرتبط بالرابط المخزن في Render، بدون إرسال أي بيانات فحص أو إظهار الرابط السري.</p>
       <div class="card" style="background:#0b0d14">
@@ -1293,7 +1293,7 @@ def sessions_page():
         ).start()
         build_started, build_message = True, "بدأ تجهيز البرنامج في الخلفية."
         share_url = url_for("public_session_page", code=code, _external=True)
-        return page("""<div class="card"><div class="eyebrow">3EN FIGHT · SESSION CREATED</div><h2>تم إنشاء الجلسة</h2><p><b>الشخص:</b> {{ target_label }}</p><p><b>أنشأ الجلسة:</b> {{ creator_name }}{% if creator_username %}<br><small class="muted">@{{ creator_username }}</small>{% endif %}</p><p>رابط تنزيل ملف الفحص</p><div class="notice" dir="ltr" style="text-align:left;overflow-wrap:anywhere"><a href="{{ share_url }}">{{ share_url }}</a></div><button class="btn" type="button" onclick="navigator.clipboard.writeText('{{ share_url }}')">نسخ رابط التنزيل</button><p class="muted">أرسل الرابط لصاحب الجهاز. سيظهر زر التنزيل بعد اكتمال البناء، ولن يبدأ أي تنزيل تلقائيًا.</p><p id="build-state">{{ build_message }}</p><a class="btn" href="{{ url_for('sessions_page') }}">العودة إلى الجلسات</a></div><script>
+        return page("""<div class="card"><div class="eyebrow">3EN INSPECT · SESSION CREATED</div><h2>تم إنشاء الجلسة</h2><p><b>الشخص:</b> {{ target_label }}</p><p><b>أنشأ الجلسة:</b> {{ creator_name }}{% if creator_username %}<br><small class="muted">@{{ creator_username }}</small>{% endif %}</p><p>رابط تنزيل ملف الفحص</p><div class="notice" dir="ltr" style="text-align:left;overflow-wrap:anywhere"><a href="{{ share_url }}">{{ share_url }}</a></div><button class="btn" type="button" onclick="navigator.clipboard.writeText('{{ share_url }}')">نسخ رابط التنزيل</button><p class="muted">أرسل الرابط لصاحب الجهاز. سيظهر زر التنزيل بعد اكتمال البناء، ولن يبدأ أي تنزيل تلقائيًا.</p><p id="build-state">{{ build_message }}</p><a class="btn" href="{{ url_for('sessions_page') }}">العودة إلى الجلسات</a></div><script>
 const state=document.getElementById('build-state');
 async function checkBuild(){try{const r=await fetch('{{ url_for("session_build_status",code=code) }}',{cache:'no-store'});const d=await r.json();state.textContent=d.message||({'ready':'اكتمل تجهيز البرنامج.','building':'يتم تجهيز البرنامج…','failed':'فشل البناء.','needs_setup':'إعدادات البناء غير مكتملة.'}[d.state]||'جارٍ التجهيز…');if(['failed','needs_setup','missing','api_error'].includes(d.state))return;}catch(e){state.textContent='تعذر التحقق من البناء؛ أعد المحاولة.';return;}setTimeout(checkBuild,10000)}checkBuild();
 </script>""", code=code, target_label=target_label, creator_name=(user["discord_server_name"] or user["discord_username"] or user["username"]), creator_username=user["discord_username"], share_url=share_url, build_message=("بدأنا تجهيز البرنامج المخصص." if build_started else build_message))
@@ -1321,10 +1321,10 @@ def public_session_page(code):
         row = con.execute("SELECT display_code,expires_at,status FROM inspection_sessions WHERE display_code=?", (code,)).fetchone()
     if not row: abort(404)
     if row["status"] != "open" or datetime.fromisoformat(row["expires_at"].replace("Z","+00:00")) < datetime.now(timezone.utc):
-        return """<!doctype html><html lang="en"><meta charset="utf-8"><title>3EN FIGHT</title><body style="margin:0;background:#08070d;color:#ff3154;font:900 22px Segoe UI;display:grid;place-items:center;height:100vh">SESSION UNAVAILABLE</body></html>""", 410
+        return """<!doctype html><html lang="en"><meta charset="utf-8"><title>3EN INSPECT</title><body style="margin:0;background:#08070d;color:#ff3154;font:900 22px Segoe UI;display:grid;place-items:center;height:100vh">SESSION UNAVAILABLE</body></html>""", 410
     return render_template_string("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3EN FIGHT</title><style>
+<title>3EN INSPECT</title><style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Segoe UI,Arial,sans-serif}
 body{min-height:100vh;display:grid;place-items:center;padding:24px;color:#fff;background:radial-gradient(ellipse at 50% 42%,#260b18 0%,#10080f 43%,#050509 100%)}
 main{width:min(680px,100%);min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid #8b1745;background:rgba(8,7,13,.9);box-shadow:0 0 55px #ff174422;padding:44px 28px}
@@ -1392,7 +1392,7 @@ def session_build_status(code):
         if created.tzinfo is None:
             created = created.replace(tzinfo=timezone.utc)
         runs = github_api_json("/actions/workflows/build-windows-client.yml/runs?event=workflow_dispatch&per_page=50") or {}
-        expected = "3eN-Fight-" + code
+        expected = "3EN-INSPECT-" + code
         session_runs = []
         for run in runs.get("workflow_runs", []):
             run_created_raw = run.get("created_at")
@@ -1447,7 +1447,7 @@ def download_session_build(code):
         # GitHub stores workflow artifacts as ZIP archives; extract only the single session EXE.
         runs = github_api_json("/actions/workflows/build-windows-client.yml/runs?event=workflow_dispatch&per_page=50") or {}
         artifact = None
-        expected_artifact_name = "3eN-Fight-" + code.upper()
+        expected_artifact_name = "3EN-INSPECT-" + code.upper()
         for run in runs.get("workflow_runs", []):
             if run.get("status") != "completed" or run.get("conclusion") != "success":
                 continue
@@ -1459,7 +1459,7 @@ def download_session_build(code):
                 break
         if not artifact:
             abort(503, "لم يتم العثور على ملف EXE جاهز لهذه الجلسة. انتظر اكتمال البناء ثم أعد المحاولة.")
-        req = urllib.request.Request(artifact["archive_download_url"], headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"3eN-Fight-Dashboard"})
+        req = urllib.request.Request(artifact["archive_download_url"], headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GITHUB_ACTIONS_TOKEN,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"3EN-INSPECT-Dashboard"})
         class _NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 return None
@@ -1473,15 +1473,15 @@ def download_session_build(code):
             signed_url = exc.headers.get("Location")
             if not signed_url:
                 raise RuntimeError("GitHub did not provide a download redirect")
-            with urllib.request.urlopen(urllib.request.Request(signed_url, headers={"User-Agent":"3eN-Fight-Dashboard"}), timeout=90) as response:
+            with urllib.request.urlopen(urllib.request.Request(signed_url, headers={"User-Agent":"3EN-INSPECT-Dashboard"}), timeout=90) as response:
                 data = response.read()
         if not data or not data.startswith(b"PK"):
             raise RuntimeError("Downloaded GitHub artifact was empty or not a ZIP archive")
         from io import BytesIO
         import zipfile
         from flask import send_file
-        expected_exe = "3eN-Fight-" + code + ".exe"
-        expected_bundle = "3eN-Fight-" + code + ".zip"
+        expected_exe = "3EN-INSPECT-" + code + ".exe"
+        expected_bundle = "3EN-INSPECT-" + code + ".zip"
         # The Windows workflow now builds an onedir application. Keep its
         # complete bundle intact; extracting only the EXE drops _internal DLLs.
         with zipfile.ZipFile(BytesIO(data)) as artifact_zip:
@@ -1680,7 +1680,7 @@ def reports():
     </style>
     <div class="reports-wrap">
       <div class="reports-head">
-        <div class="reports-kicker">3EN FIGHT · SECURITY CENTER</div>
+        <div class="reports-kicker">3EN INSPECT · SECURITY CENTER</div>
         <h2>مركز التقارير</h2>
         <p>سجل منظم لنتائج الفحص، مع بيانات الجهاز والجلسة وحالة المؤشرات وتصدير PDF لكل تقرير.</p>
       </div>
@@ -2144,7 +2144,7 @@ def report_pdf(report_id):
         return reshape(value) if reshape else value
 
     output = BytesIO()
-    doc = SimpleDocTemplate(output, pagesize=A4, rightMargin=13*mm, leftMargin=13*mm, topMargin=15*mm, bottomMargin=15*mm, title="3EN FIGHT report #" + str(report_id), author="3EN FIGHT")
+    doc = SimpleDocTemplate(output, pagesize=A4, rightMargin=13*mm, leftMargin=13*mm, topMargin=15*mm, bottomMargin=15*mm, title="3EN INSPECT report #" + str(report_id), author="3EN INSPECT")
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name="Meta3EN", parent=styles["BodyText"], fontName=font_name, fontSize=8, leading=11, textColor=colors.HexColor("#454b59"), spaceAfter=4, alignment=2 if language == "ar" else 0))
     styles.add(ParagraphStyle(name="Head3EN", parent=styles["Heading2"], fontName=font_name, textColor=colors.HexColor("#b51f42"), spaceBefore=10, spaceAfter=6, alignment=2 if language == "ar" else 0))
@@ -2162,7 +2162,7 @@ def report_pdf(report_id):
     verified = sum(1 for x in list(processes)+list(artifacts) if isinstance(x,dict) and x.get("signature_status")=="verified")
     unverified = sum(1 for x in list(processes)+list(artifacts) if isinstance(x,dict) and x.get("signature_status")=="unverified")
     story = [
-        p("3EN FIGHT","Title"), p(T("تقرير الفحص رقم ","Inspection report #")+str(report_id),"Heading1"),
+        p("3EN INSPECT","Title"), p(T("تقرير الفحص رقم ","Inspection report #")+str(report_id),"Heading1"),
         p(T("الشخص: ","Person: ")+str(target_label or T("غير محدد","Not specified"))),
         p(T("الجهاز: ","Device: ")+str(r["computer_label"])),
         p(T("الجلسة: ","Session: ")+str(r["session_id"])),
@@ -2170,58 +2170,10 @@ def report_pdf(report_id):
         p(T("أرسل بواسطة: ","Submitted by: ")+str(source_label)),
         p(T("الملخص: ","Summary: ")+str(r["summary"] or T("لا يوجد ملخص","No summary"))),
         p(T("نظرة عامة","Overview"),"Head3EN"),
-        table([[c(T("العمليات","Processes")),c(T("مؤشرات الأسماء","Name indicators")),c(T("الملفات","Files")),c(T("برامج آخر 30 يومًا","Apps in last 30d")),c(T("الملفات الحديثة","Recent files"))],[c(data.get("process_count",len(processes))),c(len(process_findings)+len(file_findings)),c(data.get("file_artifact_count",len(artifacts))),c(len(recent_apps)),c(len(recent_files))]],[34.8*mm]*5),
-        p(T("سجل Defender: ","Defender events: ")+str(len(defender_history))+T(" · سجل USB التاريخي: "," · USB history entries: ")+str(len(usb_device_history))),
+        table([[c(T("العمليات المرتبطة","Related processes")),c(T("المؤشرات","Indicators")),c(T("أدلة الملفات","File artifacts")),c(T("ملفات FiveM","FiveM files")),c(T("قرائن عالية الثقة","High-confidence leads"))],[c(data.get("process_count",len(processes))),c(len(process_findings)+len(file_findings)),c(data.get("file_artifact_count",len(artifacts))),c(data.get("fivem_artifact_count",0)),c(data.get("high_confidence_finding_count",0))]],[34.8*mm]*5),
         p(T("ملخص التوقيعات الرقمية","Digital signature summary"),"Head3EN"),
         p(T("التوقيعات الموثقة: ","Verified signatures: ")+str(verified)+T(" · ملفات EXE/DLL غير الموثقة: "," · Unverified EXE/DLL: ")+str(unverified)+T(". التوقيع الصحيح لا يثبت أن البرنامج آمن أو خالٍ من الغش.",". A valid signature does not prove the program is safe or cheat-free."))
     ]
-
-    if defender_history:
-        story.append(p(T("سجل Microsoft Defender — أحداث الكشف والإجراء","Microsoft Defender history — detection and action events"),"Head3EN"))
-        rows=[[c(T("الحدث","Event")),c(T("اسم التهديد","Threat")),c(T("الإجراء","Action")),c(T("الوقت — السعودية","Time — Saudi Arabia")),c(T("المسار","Affected path"))]]
-        for item in defender_history[:200]:
-            rows.append([c(item.get("event_id")),c(item.get("threat_name"),120),c(item.get("action_name"),100),c(format_saudi_time(item.get("event_time"),language),100),c(item.get("affected_path"),180)])
-        story.append(table(rows,[17*mm,42*mm,32*mm,40*mm,55*mm]))
-    else:
-        story.append(p(T("لا توجد أحداث Defender ضمن النطاق أو أن السجل غير متاح.","No Defender events in scope or the event log was unavailable.")))
-
-    if usb_device_history:
-        story.append(p(T("سجل أجهزة USB التاريخي","Historical USB device registry entries"),"Head3EN"))
-        rows=[[c(T("اسم الجهاز","Device")),c(T("الفئة","Class")),c(T("بصمة مختصرة","Fingerprint")),c(T("آخر تعديل — السعودية","Last registry write — Saudi Arabia"))]]
-        for item in usb_device_history[:250]:
-            rows.append([c(item.get("device_name"),120),c(item.get("device_class"),100),c(item.get("instance_fingerprint"),40),c(format_saudi_time(item.get("last_registry_write"),language),100)])
-        story.append(table(rows,[50*mm,48*mm,35*mm,53*mm]))
-    else:
-        story.append(p(T("لا توجد سجلات USB متاحة.","No USB registry history entries were available.")))
-
-    if recent_apps:
-        story.append(p(T("سجل تشغيل التطبيقات — آخر 30 يومًا","Application execution history — last 30 days"),"Head3EN"))
-        rows=[[c(T("التطبيق","Application")),c(T("مسار التطبيق","Application path")),c(T("وقت آخر تشغيل — السعودية","Last run — Saudi Arabia"))]]
-        for item in recent_apps:
-            if not isinstance(item,dict): continue
-            seen_time=format_saudi_time(item.get("last_seen_at"),language) if item.get("last_seen_at") else item.get("last_seen_display")
-            rows.append([c(item.get("app_name") or item.get("file_name"),100),c(item.get("path") or "غير متاح",100),c(seen_time,100)])
-        story.append(table(rows,[42*mm,83*mm,46*mm]))
-    else:
-        story.append(p(T("لا توجد سجلات تشغيل متاحة خلال آخر 30 يومًا.","No application execution records were available in the last 30 days.")))
-
-    if recent_files:
-        story.append(p(T("Recent — اختصارات الملفات الحديثة وآثار الحذف","Recent — recent file shortcuts and deleted-file traces"),"Head3EN"))
-        rows=[[c(T("الملف","File")),c(T("وقت الظهور — السعودية","Recent time — Saudi Arabia")),c(T("حالة الهدف","Target status")),c(T("وقت الحذف في السلة","Recycle Bin deletion time"))]]
-        for item in recent_files:
-            if not isinstance(item,dict): continue
-            state=T("اسم مطابق في سلة المحذوفات — المسار غير مؤكد","Recycle Bin filename match — path not confirmed") if item.get("recycle_bin_name_match") else T("مفقود أو منقول — ليس حذفًا مؤكدًا","Missing or moved — not confirmed deleted") if item.get("target_status")=="missing_or_moved" else T("الملف موجود","Target exists") if item.get("target_status")=="available" else T("الهدف غير متاح","Target unavailable")
-            seen_time=format_saudi_time(item.get("last_accessed_at"),language) if item.get("last_accessed_at") else item.get("last_accessed_display")
-            deleted_time=format_saudi_time(item.get("deleted_at"),language) if item.get("deleted_at") else "—"
-            rows.append([c(item.get("file_name") or item.get("shortcut_name"),100),c(seen_time,110),c(state,130),c(deleted_time,100)])
-        story.append(table(rows,[42*mm,48*mm,55*mm,26*mm]))
-
-    if deleted_files:
-        story.append(p(T("سجلات الملفات المحذوفة — سلة المحذوفات","Deleted-file records — Recycle Bin"),"Head3EN"))
-        rows=[[c(T("الملف","File")),c(T("الامتداد","Extension")),c(T("وقت الحذف — السعودية","Deletion time — Saudi Arabia")),c(T("المحتوى ما زال بالسلة","Payload still in bin"))]]
-        for item in deleted_files:
-            rows.append([c(item.get("file_name"),100),c(item.get("extension"),30),c(format_saudi_time(item.get("deleted_at"),language),110),c(T("نعم","Yes") if item.get("recycle_payload_present") else T("لا","No"))])
-        story.append(table(rows,[48*mm,25*mm,60*mm,58*mm]))
 
     if process_findings:
         story.append(p(T("مؤشرات أسماء العمليات — مراجعة يدوية","Process name indicators — manual review"),"Head3EN"))
@@ -2468,7 +2420,7 @@ def ingest_report():
 
 @app.get("/health")
 def health():
-    return {"ok":True,"service":"3EN FIGHT dashboard"}
+    return {"ok":True,"service":"3EN INSPECT dashboard"}
 
 @app.errorhandler(403)
 def forbidden(_): return page('<div class="card"><h2 class="danger">Access denied</h2><p>Your account does not have permission for this page.</p></div>'),403
