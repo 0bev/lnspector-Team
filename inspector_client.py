@@ -1707,57 +1707,75 @@ class InspectorApp(tk.Tk):
             self._build_consent_screen()
 
     def _build_consent_screen(self):
-        """Branded 3EN consent screen; artwork is decorative and consent remains explicit."""
+        """Cinematic consent screen using the bundled 3EN hero artwork; consent remains explicit."""
         self.lang = "en"
-        self.configure(bg="#07070c")
-        self.geometry("920x760")
-        self.minsize(820, 700)
-        self._hero_photo = None
-        canvas = tk.Canvas(self, bg="#07070c", highlightthickness=0, bd=0)
+        self.configure(bg="#05060a")
+        self.geometry("1200x675")
+        self.minsize(1100, 620)
+        self.resizable(True, True)
+        canvas = tk.Canvas(self, bg="#05060a", highlightthickness=0, bd=0)
         canvas.pack(fill="both", expand=True)
         canvas.update_idletasks()
-        width, height = max(820, self.winfo_width()), max(560, self.winfo_height())
-        canvas.create_rectangle(0, 0, width, height, fill="#090911", outline="")
-        pink, red, white, muted = "#ff2b78", "#ff3154", "#f7f4fa", "#b8b3c2"
-        canvas.create_rectangle(10, 10, width-10, height-10, outline="#9b174c", width=2)
-        canvas.create_rectangle(10, 10, width-10, 58, fill="#090811", outline="#52152e", width=1)
-        canvas.create_text(34, 34, text="♛", fill=pink, font=("Segoe UI Symbol", 24, "bold"), anchor="w")
-        canvas.create_text(76, 34, text="3EN INSPECT", fill=white, font=("Segoe UI", 19, "bold"), anchor="w")
-        canvas.create_text(width-38, 34, text="×", fill=pink, font=("Segoe UI", 22), anchor="center")
-        canvas.create_text(42, 92, text="◇", fill=pink, font=("Segoe UI", 29), anchor="w")
-        canvas.create_text(92, 92, text="End-User License Agreement", fill=white, font=("Segoe UI", 22, "bold"), anchor="w")
-        canvas.create_text(94, 124, text="Review the inspection scope and privacy terms before continuing.", fill=muted, font=("Segoe UI", 10), anchor="w")
-        canvas.create_rectangle(width-112, 78, width-42, 112, fill="#f52b80", outline="")
-        canvas.create_text(width-77, 95, text="100%", fill="#120812", font=("Segoe UI", 11, "bold"))
-        card_x1, card_y1, card_x2, card_y2 = 32, 154, width-32, height-118
-        canvas.create_rectangle(card_x1, card_y1, card_x2, card_y2, fill="#090a12", stipple="gray50", outline="#67213f", width=2)
-        canvas.create_rectangle(card_x1+16, card_y1+18, card_x1+21, card_y2-18, fill=pink, outline="")
-        terms = [
-            ("By using 3EN INSPECT, you agree to this limited inspection.", 13, white, "normal"),
-            ("1. AUTHORIZATION", 12, pink, "bold"),
-            ("Only run this scan on your own device or with the device owner's permission.", 10, white, "normal"),
-            ("2. WHAT IS CHECKED", 12, pink, "bold"),
-            ("Running process metadata is checked locally to identify FiveM / GTA V processes and maintained indicators; only relevant matches are included in the report.", 10, white, "normal"),
-            ("Selected FiveM files, resource/configuration text, and CitizenFX logs are analyzed locally. Executable/plugin hashes and digital signatures are checked locally; only indicator labels, metadata, and matching line numbers are sent.", 10, white, "normal"),
-            ("3. WHAT IS NEVER COLLECTED", 12, pink, "bold"),
-            ("No browser history, chats, photos, passwords, personal documents, USB history, Defender history, or Windows Prefetch history is collected.", 10, white, "normal"),
-            ("No network traffic, remote access, game memory, or protected anti-cheat data is inspected.", 10, white, "normal"),
-            ("File contents are never uploaded. The tool does not modify, delete, or execute inspected files.", 10, white, "normal"),
-            ("4. REPORT & LIMITATIONS", 12, pink, "bold"),
-            ("Only the limited inspection report is sent to the assigned inspector after the scan. A matching indicator is a lead for human review, not proof of cheating.", 10, white, "normal"),
-            ("No screenshot is captured. Detection is not guaranteed; renamed, memory-only, encrypted, or unknown tools may not be visible, and false positives are possible.", 10, white, "normal"),
+        width, height = max(1100, self.winfo_width()), max(620, self.winfo_height())
+        self._hero_photo = None
+        try:
+            from PIL import Image, ImageOps, ImageTk
+            resource_root = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+            hero_path = os.path.join(resource_root, "3en-inspect-hero.jpg")
+            if os.path.isfile(hero_path):
+                with Image.open(hero_path) as source:
+                    hero = ImageOps.fit(source.convert("RGB"), (width, height), method=Image.Resampling.LANCZOS)
+                self._hero_photo = ImageTk.PhotoImage(hero)
+                canvas.create_image(0, 0, image=self._hero_photo, anchor="nw")
+        except Exception as exc:
+            print("3EN hero artwork could not be loaded:", type(exc).__name__, str(exc))
+        if self._hero_photo is None:
+            canvas.create_rectangle(0, 0, width, height, fill="#090911", outline="")
+        # A dark translucent panel keeps the approved car artwork visible while making
+        # the inspection scope readable and the consent controls unmistakable.
+        panel_left = int(width * .565)
+        canvas.create_rectangle(0, 0, width, 66, fill="#05060a", stipple="gray50", outline="#642039", width=1)
+        canvas.create_text(30, 34, text="♛", fill="#ff3154", font=("Segoe UI Symbol", 25, "bold"), anchor="w")
+        canvas.create_text(72, 34, text="3EN INSPECT", fill="#f5f5f7", font=("Segoe UI", 19, "bold"), anchor="w")
+        canvas.create_text(width-30, 34, text="FIVEM  •  SECURITY INSPECTION", fill="#ff7188", font=("Segoe UI", 9, "bold"), anchor="e")
+        canvas.create_rectangle(panel_left, 82, width-24, height-24, fill="#080a10", stipple="gray50", outline="#8f2945", width=2)
+        canvas.create_rectangle(panel_left+18, 106, panel_left+22, height-48, fill="#ff3154", outline="")
+        x = panel_left + 42
+        canvas.create_text(x, 112, text="AUTHORIZED DEVICE CHECK", fill="#ff7188",
+                           font=("Segoe UI", 9, "bold"), anchor="nw")
+        canvas.create_text(x, 145, text="Review & approve", fill="#f7f7fa",
+                           font=("Segoe UI", 24, "bold"), anchor="nw")
+        canvas.create_text(x, 179, text="the inspection before continuing.", fill="#c9cbd4",
+                           font=("Segoe UI", 12), anchor="nw")
+        canvas.create_line(x, 218, width-52, 218, fill="#642039", width=1)
+        rows = [
+            ("01  WHAT IS CHECKED", "FiveM / GTA V process metadata, selected game files, resource/config files, and CitizenFX logs."),
+            ("02  LOCAL ANALYSIS", "File indicators, SHA-256 hashes, and available digital-signature information are checked locally."),
+            ("03  YOUR PRIVACY", "No screenshots, chats, passwords, browser history, personal documents, or game memory are collected."),
+            ("04  REPORT & LIMITS", "Only indicator labels, metadata, and matching line numbers are sent. A match is a lead for review, not proof."),
         ]
-        y = card_y1 + 30
-        for text, size, color, weight in terms:
-            canvas.create_text(card_x1+34, y, text=text, fill=color, font=("Segoe UI", size, weight), anchor="nw", width=card_x2-card_x1-60)
-            y += 29 if size >= 12 else 25
+        y = 238
+        for heading, detail in rows:
+            canvas.create_text(x, y, text=heading, fill="#ff7188", font=("Segoe UI", 9, "bold"), anchor="nw")
+            canvas.create_text(x, y+19, text=detail, fill="#e3e4e9", font=("Segoe UI", 9),
+                               anchor="nw", width=width-panel_left-88)
+            y += 70
+        canvas.create_line(x, height-116, width-52, height-116, fill="#642039", width=1)
+        canvas.create_text(x, height-98, text="Only scan a device you own or have permission to inspect.",
+                           fill="#b9bdc9", font=("Segoe UI", 8), anchor="nw")
         self.consent_scan = tk.BooleanVar(value=False)
-        decline = tk.Button(self, text="Decline & Exit", command=self.destroy, bg="#11101a", fg=white, activebackground="#281322", activeforeground=white, relief="flat", bd=1, highlightthickness=1, highlightbackground="#a51b50", font=("Segoe UI", 10, "bold"), padx=22, pady=10, cursor="hand2")
-        agree = tk.Button(self, text="✓  I AGREE", command=self._accept_consent, bg="#f22979", fg="#160711", activebackground="#ff5796", activeforeground="#160711", relief="flat", bd=0, font=("Segoe UI", 11, "bold"), padx=24, pady=10, cursor="hand2")
-        canvas.create_window(width-292, height-70, window=decline)
-        canvas.create_window(width-140, height-70, window=agree)
-        canvas.create_text(34, height-25, text="3EN INSPECT  •  SECURITY FIRST  •  ALL RIGHTS RESERVED", fill="#c9a6b9", font=("Segoe UI", 8, "bold"), anchor="w")
+        decline = tk.Button(self, text="DECLINE & EXIT", command=self.destroy, bg="#171923", fg="#f4f4f6",
+                            activebackground="#29212b", activeforeground="#fff", relief="flat", bd=0,
+                            font=("Segoe UI", 9, "bold"), padx=18, pady=11, cursor="hand2")
+        agree = tk.Button(self, text="✓  I AGREE & CONTINUE", command=self._accept_consent,
+                          bg="#d92749", fg="#ffffff", activebackground="#ff4965", activeforeground="#ffffff",
+                          relief="flat", bd=0, font=("Segoe UI", 10, "bold"), padx=20, pady=11, cursor="hand2")
+        canvas.create_window(width-310, height-61, window=decline)
+        canvas.create_window(width-142, height-61, window=agree)
+        canvas.create_text(30, height-20, text="3EN INSPECT  •  DETECT  •  ANALYZE  •  PROTECT",
+                           fill="#e1e1e5", font=("Segoe UI", 8, "bold"), anchor="w")
         self.bind("<Escape>", lambda _event: self.destroy())
+
     def _accept_consent(self):
         # Consent and scan launch are deliberately separate actions.
         if self.scan_running:
