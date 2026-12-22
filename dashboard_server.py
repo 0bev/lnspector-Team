@@ -897,34 +897,7 @@ main,section,article{min-width:0}
 }
 @media(hover:none){.card:hover,.studio-card:hover{transform:none}}
 </style>
-<style id="3en-cinematic-hero">
-.inspect-dashboard-hero{
-  min-height:390px;
-  grid-template-columns:minmax(0,1fr) minmax(260px,.72fr);
-  background:
-    linear-gradient(90deg,rgba(5,6,10,.96) 0%,rgba(5,6,10,.82) 44%,rgba(5,6,10,.18) 100%),
-    linear-gradient(0deg,rgba(5,6,10,.72),transparent 48%),
-    url('/assets/3en-inspect-hero.jpg') center 48%/cover no-repeat,
-    #08090e;
-  border-color:#713047;
-  box-shadow:0 24px 85px #0009, inset 0 0 0 1px #ffffff08;
-}
-.inspect-dashboard-hero:after{content:"3EN INSPECT";left:20px;bottom:-42px;font-size:clamp(70px,12vw,150px);letter-spacing:-8px;color:#ffffff08}
-.dash-hero-copy{max-width:650px;padding:12px 0}
-.dash-hero-copy .eyebrow{letter-spacing:2.4px;color:#ff8196;text-shadow:0 0 20px #ff315455}
-.dash-hero-copy h2{font-size:clamp(32px,4.2vw,50px);line-height:1.12;text-shadow:0 8px 28px #000}
-.dash-hero-copy p{color:#e0e2e9;text-shadow:0 2px 14px #000;max-width:540px}
-.dash-hero-visual{min-height:260px;opacity:.82}
-.dash-orbit{border-color:#ff718c44;box-shadow:0 0 0 18px #ff718c0c,0 0 0 40px #ff718c08,0 0 55px #ff315422}
-.dash-eye{border-color:#ff8198;box-shadow:0 0 55px #f33a6260,inset 0 0 28px #ff5d7433}
-.dash-hero-foot{color:#c0c5d1}
-.login-hero{background-image:linear-gradient(180deg,rgba(7,8,13,.42),rgba(7,8,13,.94)),url('/assets/3en-inspect-hero.jpg');background-position:center;background-size:cover}
-@media(max-width:760px){
- .inspect-dashboard-hero{grid-template-columns:1fr;min-height:340px;background-position:42% center}
- .dash-hero-visual{min-height:120px;order:-1;opacity:.6}
- .dash-hero-copy{padding:0}
-}
-</style>
+
 <style id="3en-inspect-intelligence-ui">
 :root{--i-red:#fa3e60;--i-red-soft:#ff8399;--i-panel:#111522;--i-muted:#a2adc0;--i-border:rgba(255,255,255,.085)}
 body{background:#070910;background-image:radial-gradient(ellipse at 12% -8%,rgba(195,38,75,.2),transparent 36%),radial-gradient(ellipse at 95% 8%,rgba(48,72,122,.16),transparent 32%),linear-gradient(180deg,#080a12,#070910 60%,#090b12);background-attachment:fixed}
@@ -983,6 +956,34 @@ td{background:#ffffff04;border-bottom:1px solid #ffffff08;padding:13px;color:#d9
 .dash-scanline{position:absolute;width:80%;height:1px;background:linear-gradient(90deg,transparent,#ff8098,transparent);box-shadow:0 0 12px #ff5478;animation:scan-sweep 4.8s ease-in-out infinite}
 .dash-visual-label{position:absolute;right:0;bottom:0;color:#68758d;font-size:8px;letter-spacing:1.8px;text-align:right;line-height:1.7}.dash-visual-label b{color:#ff91a5;font-size:9px}
 @media(max-width:760px){.inspect-dashboard-hero{grid-template-columns:1fr;min-height:0}.dash-hero-visual{min-height:170px;order:-1}.dash-hero-foot{gap:10px}}
+</style>
+<style id="3en-cinematic-hero">
+.inspect-dashboard-hero{
+  min-height:390px;
+  grid-template-columns:minmax(0,1fr) minmax(260px,.72fr);
+  background:
+    linear-gradient(90deg,rgba(5,6,10,.96) 0%,rgba(5,6,10,.82) 44%,rgba(5,6,10,.18) 100%),
+    linear-gradient(0deg,rgba(5,6,10,.72),transparent 48%),
+    url('/assets/3en-inspect-hero.jpg') center 48%/cover no-repeat,
+    #08090e;
+  border-color:#713047;
+  box-shadow:0 24px 85px #0009, inset 0 0 0 1px #ffffff08;
+}
+.inspect-dashboard-hero:after{content:"3EN INSPECT";left:20px;bottom:-42px;font-size:clamp(70px,12vw,150px);letter-spacing:-8px;color:#ffffff08}
+.dash-hero-copy{max-width:650px;padding:12px 0}
+.dash-hero-copy .eyebrow{letter-spacing:2.4px;color:#ff8196;text-shadow:0 0 20px #ff315455}
+.dash-hero-copy h2{font-size:clamp(32px,4.2vw,50px);line-height:1.12;text-shadow:0 8px 28px #000}
+.dash-hero-copy p{color:#e0e2e9;text-shadow:0 2px 14px #000;max-width:540px}
+.dash-hero-visual{min-height:260px;opacity:.82}
+.dash-orbit{border-color:#ff718c44;box-shadow:0 0 0 18px #ff718c0c,0 0 0 40px #ff718c08,0 0 55px #ff315422}
+.dash-eye{border-color:#ff8198;box-shadow:0 0 55px #f33a6260,inset 0 0 28px #ff5d7433}
+.dash-hero-foot{color:#c0c5d1}
+.login-hero{background-image:linear-gradient(180deg,rgba(7,8,13,.42),rgba(7,8,13,.94)),url('/assets/3en-inspect-hero.jpg');background-position:center;background-size:cover}
+@media(max-width:760px){
+ .inspect-dashboard-hero{grid-template-columns:1fr;min-height:340px;background-position:42% center}
+ .dash-hero-visual{min-height:120px;order:-1;opacity:.6}
+ .dash-hero-copy{padding:0}
+}
 </style>
 <div class="wrap">{% for msg in get_flashed_messages() %}<div class="notice">{{ msg }}</div>{% endfor %}{{ body|safe }}</div><footer style="text-align:center;padding:18px 12px 24px;color:#778094;font-size:11px;letter-spacing:1px;border-top:1px solid #ffffff10;margin-top:28px">BY:BEV</footer></html>
 """
