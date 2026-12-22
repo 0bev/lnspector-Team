@@ -29,7 +29,7 @@ from datetime import datetime, timezone, timedelta
 from functools import wraps
 from pathlib import Path
 
-from flask import Flask, abort, flash, g, has_app_context, redirect, render_template_string, request, session, url_for
+from flask import Flask, abort, flash, g, has_app_context, redirect, render_template_string, request, send_file, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 APP_DIR = Path(__file__).resolve().parent
@@ -43,6 +43,15 @@ DEFAULT_DB_PATH = (PERSISTENT_DATA_DIR / 'inspector_dashboard.sqlite3') if ON_RE
 DB_PATH = Path(os.environ.get('INSPECTOR_DB', str(DEFAULT_DB_PATH))) if not DATABASE_URL else None
 
 app = Flask(__name__)
+
+@app.get("/assets/3en-inspect-hero.jpg")
+def inspect_hero_asset():
+    """Serve the bundled 3EN cinematic hero image used by the inspection interface."""
+    asset = APP_DIR / "3en-inspect-hero.jpg"
+    if not asset.is_file():
+        abort(404)
+    return send_file(asset, mimetype="image/jpeg", conditional=True)
+
 # Keep this value stable across deployments by setting INSPECTOR_SECRET_KEY in Render.
 # A random fallback is convenient locally but invalidates browser sessions after restart.
 app.secret_key = os.environ.get("INSPECTOR_SECRET_KEY") or os.environ.get("APP_SECRET") or secrets.token_hex(32)
@@ -887,6 +896,34 @@ main,section,article{min-width:0}
  .wrap table{min-width:580px}
 }
 @media(hover:none){.card:hover,.studio-card:hover{transform:none}}
+</style>
+<style id="3en-cinematic-hero">
+.inspect-dashboard-hero{
+  min-height:390px;
+  grid-template-columns:minmax(0,1fr) minmax(260px,.72fr);
+  background:
+    linear-gradient(90deg,rgba(5,6,10,.96) 0%,rgba(5,6,10,.82) 44%,rgba(5,6,10,.18) 100%),
+    linear-gradient(0deg,rgba(5,6,10,.72),transparent 48%),
+    url('/assets/3en-inspect-hero.jpg') center 48%/cover no-repeat,
+    #08090e;
+  border-color:#713047;
+  box-shadow:0 24px 85px #0009, inset 0 0 0 1px #ffffff08;
+}
+.inspect-dashboard-hero:after{content:"3EN INSPECT";left:20px;bottom:-42px;font-size:clamp(70px,12vw,150px);letter-spacing:-8px;color:#ffffff08}
+.dash-hero-copy{max-width:650px;padding:12px 0}
+.dash-hero-copy .eyebrow{letter-spacing:2.4px;color:#ff8196;text-shadow:0 0 20px #ff315455}
+.dash-hero-copy h2{font-size:clamp(32px,4.2vw,50px);line-height:1.12;text-shadow:0 8px 28px #000}
+.dash-hero-copy p{color:#e0e2e9;text-shadow:0 2px 14px #000;max-width:540px}
+.dash-hero-visual{min-height:260px;opacity:.82}
+.dash-orbit{border-color:#ff718c44;box-shadow:0 0 0 18px #ff718c0c,0 0 0 40px #ff718c08,0 0 55px #ff315422}
+.dash-eye{border-color:#ff8198;box-shadow:0 0 55px #f33a6260,inset 0 0 28px #ff5d7433}
+.dash-hero-foot{color:#c0c5d1}
+.login-hero{background-image:linear-gradient(180deg,rgba(7,8,13,.42),rgba(7,8,13,.94)),url('/assets/3en-inspect-hero.jpg');background-position:center;background-size:cover}
+@media(max-width:760px){
+ .inspect-dashboard-hero{grid-template-columns:1fr;min-height:340px;background-position:42% center}
+ .dash-hero-visual{min-height:120px;order:-1;opacity:.6}
+ .dash-hero-copy{padding:0}
+}
 </style>
 <style id="3en-inspect-intelligence-ui">
 :root{--i-red:#fa3e60;--i-red-soft:#ff8399;--i-panel:#111522;--i-muted:#a2adc0;--i-border:rgba(255,255,255,.085)}
