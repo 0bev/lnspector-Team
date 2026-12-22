@@ -2064,12 +2064,15 @@ class InspectorApp(tk.Tk):
             process_fields = (
                 "process_name", "file_name", "indicator_matches", "indicator_category",
                 "game_context", "assessment", "signature_status", "signature_label",
+                "triage_score", "triage_level", "evidence_confidence", "evidence_reason",
             )
             file_fields = (
                 "artifact_type", "scan_group", "source", "file_name", "path", "indicator_matches",
                 "indicator_category", "assessment", "evidence_confidence", "evidence_reason",
                 "fivem_indicator_categories", "matched_line_numbers", "matched_line_count",
-                "signature_status", "signature_label", "content_uploaded",
+                "signature_status", "signature_label", "content_uploaded", "sha256",
+                "binary_analysis_status", "binary_indicator_type", "binary_evidence_confidence",
+                "triage_score", "triage_level", "binary_evidence_confidence",
             )
             safe_processes = [
                 {key: row.get(key) for key in process_fields if key in row}
