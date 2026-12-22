@@ -2061,9 +2061,10 @@ class InspectorApp(tk.Tk):
             # Process records stay minimal. Full paths/timestamps are sent only for the
             # explicitly disclosed 30-day app history and targeted FiveM file findings.
             process_fields = (
-                "process_name", "file_name", "indicator_matches", "indicator_category",
-                "game_context", "assessment", "signature_status", "signature_label",
-                "triage_score", "triage_level", "evidence_confidence", "evidence_reason",
+                "process_name", "file_name", "executable_path", "process_started_at", "sha256",
+                "indicator_matches", "indicator_category", "game_context", "assessment",
+                "signature_status", "signature_label", "triage_score", "triage_level",
+                "evidence_confidence", "evidence_reason",
             )
             file_fields = (
                 "artifact_type", "scan_group", "source", "file_name", "path", "indicator_matches",
@@ -2071,7 +2072,7 @@ class InspectorApp(tk.Tk):
                 "fivem_indicator_categories", "matched_line_numbers", "matched_line_count",
                 "signature_status", "signature_label", "content_uploaded", "sha256",
                 "binary_analysis_status", "binary_indicator_type", "binary_evidence_confidence",
-                "triage_score", "triage_level", "binary_evidence_confidence",
+                "triage_score", "triage_level",
             )
             safe_processes = [
                 {key: row.get(key) for key in process_fields if key in row}
