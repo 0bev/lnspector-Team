@@ -1566,27 +1566,10 @@ def ingest_session_report():
         payload = data.get("report", {})
         if not isinstance(payload, (dict, list)):
             abort(400, "report must be a JSON object or array.")
-        if isinstance(payload, dict) and payload.get("desktop_screenshot_base64"):
-            encoded_image = payload.get("desktop_screenshot_base64")
-            if not (
-                payload.get("desktop_screenshot_consent") is True
-                and payload.get("desktop_screenshot_send_confirmed") is True
-                and payload.get("desktop_screenshot_mime") == "image/jpeg"
-                and payload.get("desktop_screenshot_status") == "sent_with_report"
-                and isinstance(encoded_image, str)
-                and len(encoded_image) <= 2500000
-            ):
-                abort(400, "Screenshot consent and confirmation are required.")
-            try:
-                image_bytes = base64.b64decode(encoded_image, validate=True)
-            except (ValueError, TypeError):
-                abort(400, "Screenshot data is invalid.")
-            if not image_bytes.startswith(b"\xff\xd8\xff") or len(image_bytes) > 1800000:
-                abort(400, "Only a compressed JPEG screenshot up to 1.8 MB is accepted.")
-        elif isinstance(payload, dict) and any(
-            key in payload for key in ("screenshot", "screen_capture")
+        if isinstance(payload, dict) and any(
+            key in payload for key in ("desktop_screenshot_base64", "screenshot", "screen_capture")
         ):
-            abort(400, "Unsupported image payload.")
+            abort(400, "3EN INSPECT accepts metadata-only reports; screenshots are not supported.")
         label = str(data.get("computer_label", "Unspecified"))[:100]
         summary = str(data.get("summary", ""))[:1000]
         cur = con.execute("INSERT INTO reports(session_id,computer_label,created_at,summary,payload,submitted_by) VALUES(?,?,?,?,?,?)",
@@ -1787,22 +1770,6 @@ def report_detail(report_id):
         envelope = {"raw_result": str(r["payload"])}
     # Unwrap actual scan data if it is nested in the submitted report envelope.
     report_data = envelope.get("report") if isinstance(envelope.get("report"), dict) else envelope
-    screenshot_data_url = None
-    screenshot_b64 = report_data.get("desktop_screenshot_base64") if isinstance(report_data, dict) else None
-    if (
-        isinstance(screenshot_b64, str)
-        and report_data.get("desktop_screenshot_status") == "sent_with_report"
-        and report_data.get("desktop_screenshot_consent") is True
-        and report_data.get("desktop_screenshot_send_confirmed") is True
-        and report_data.get("desktop_screenshot_mime") == "image/jpeg"
-        and len(screenshot_b64) <= 2500000
-    ):
-        try:
-            screenshot_bytes = base64.b64decode(screenshot_b64, validate=True)
-            if screenshot_bytes.startswith(b"\xff\xd8\xff") and len(screenshot_bytes) <= 1800000:
-                screenshot_data_url = "data:image/jpeg;base64," + screenshot_b64
-        except (ValueError, TypeError):
-            screenshot_data_url = None
     processes = report_data.get("processes", []) if isinstance(report_data.get("processes", []), list) else []
     findings = [p for p in processes if isinstance(p, dict) and p.get("indicator_matches")]
     # Put processes with name-based indicators first, then show all remaining processes.
@@ -1856,11 +1823,11 @@ def report_detail(report_id):
     process_count = int(report_data.get("process_count", len(processes)) or 0)
     file_artifact_count = int(report_data.get("file_artifact_count", len(artifacts)) or 0)
     if findings or artifact_findings or match_count:
-        status_title, status_class = ("⚠️ فيه عناصر مشتبه فيها", "warn")
-        status_detail = "الفحص وجد مؤشرات مطابقة تستحق المراجعة. هذا اشتباه وليس تأكيدًا نهائيًا بوجود هاك."
+        status_title, status_class = ("⚠️ مؤشرات تحتاج مراجعة", "warn")
+        status_detail = "تم العثور على قرائن تقنية ضمن نطاق FiveM/GTA V. هذه مؤشرات أولية وليست إثباتًا للغش؛ راجع مصدر كل قرينة وتوقيع الملف وسياقه قبل أي قرار."
     else:
-        status_title, status_class = ("✅ ما ظهرت مؤشرات هاك معروفة", "good")
-        status_detail = "لم تتطابق العمليات مع قائمة المؤشرات الحالية. النتيجة لا تضمن اكتشاف كل أنواع الهاكات."
+        status_title, status_class = ("✓ لا توجد مطابقات معروفة", "good")
+        status_detail = "لم تظهر مطابقات ضمن قائمة المؤشرات الحالية ونطاق الفحص المحدد. هذا لا يضمن اكتشاف كل الأدوات أو الأساليب."
     # Paginate large reports so thousands of collected items do not freeze the browser.
     page_size = 100
     try:
@@ -1937,16 +1904,13 @@ def report_detail(report_id):
     </script>
     <div class="forensic-layout">
       <aside class="forensic-sidebar">
-        <div class="forensic-brand"><strong>3EN FIGHT</strong><small>FORENSIC REPORT</small></div>
+        <div class="forensic-brand"><strong>3EN INSPECT</strong><small>FIVEM SECURITY REPORT</small></div>
         <div class="forensic-nav-label">REPORT</div>
         <nav class="forensic-nav">
           <a class="active" href="#report-summary">الملخص <em>01</em></a>
-          <a href="#recent-apps">سجل التشغيل <em>{{ recent_apps|length }}</em></a>
-          <a href="#recent-files">الملفات الحديثة <em>{{ recent_files|length }}</em></a>
-          <a href="#process-list">العمليات <em>{{ processes|length }}</em></a>
-          <a href="#artifact-list">آثار الملفات <em>{{ artifacts|length }}</em></a>
-          <a href="#defender-history">سجل Defender <em>{{ defender_history|length }}</em></a>
-          <a href="#usb-history">سجل USB <em>{{ usb_device_history|length }}</em></a>
+          <a href="#process-list">العمليات المرتبطة <em>{{ processes|length }}</em></a>
+          <a href="#artifact-list">أدلة FiveM <em>{{ artifacts|length }}</em></a>
+          <a href="#report-notes">نطاق الفحص</a>
         </nav>
         <div class="forensic-nav-label">CONTEXT</div>
         <nav class="forensic-nav">
@@ -1964,7 +1928,7 @@ def report_detail(report_id):
         {% if actor_role in ('owner','deputy','inspector') %}<form method="post" action="{{ url_for('report_send_discord', report_id=r['id']) }}" style="display:inline;margin:0" onsubmit="return chooseDiscordVerdict(this);"><input type="hidden" name="verdict" value=""><input type="hidden" name="reason" value=""><button class="btn" type="submit" style="background:linear-gradient(120deg,#5865F2,#404EED);color:#fff;border-color:#7984ff;font-weight:800">◈ إرسال في Discord</button></form>{% endif %}
       </div>
       <div class="report-hero" id="report-summary">
-        <div class="muted">3EN FIGHT · تقرير فحص #{{ r['id'] }}</div>
+        <div class="muted">3EN INSPECT · تقرير فحص #{{ r['id'] }}</div>
         <h2 style="margin-top:10px">نتيجة فحص الجهاز</h2>
         <span class="report-status {{ status_class }}">{{ status_title }}</span>
         <p>{{ status_detail }}</p>
@@ -1977,21 +1941,13 @@ def report_detail(report_id):
         <div class="report-metric">العمليات المفحوصة<strong>{{ process_count }}</strong></div>
         <div class="report-metric">مؤشرات المطابقة<strong>{{ match_count }}</strong></div>
         <div class="report-metric">عناصر الملفات المفحوصة<strong>{{ file_artifact_count }}</strong></div>
-        <div class="report-metric">تطبيقات آخر 30 يومًا<strong>{{ recent_apps|length }}</strong></div>
-        <div class="report-metric">ملفات Recent<strong>{{ recent_files|length }}</strong></div>
-        <div class="report-metric">برامج موثقة رقمياً<strong>{{ report_data.get('signature_verified_count', 0) }}</strong></div>
-        <div class="report-metric">برامج غير موثقة<strong>{{ report_data.get('signature_unverified_count', 0) }}</strong></div>
-        <div class="report-metric">ملفات مواقع FiveM<strong>{{ report_data.get('fivem_artifact_count', 0) }}</strong></div>
+        <div class="report-metric">ملفات موثقة رقمياً<strong>{{ report_data.get('signature_verified_count', 0) }}</strong></div>
+        <div class="report-metric">ملفات دون توثيق<strong>{{ report_data.get('signature_unverified_count', 0) }}</strong></div>
+        <div class="report-metric">ملفات FiveM المفحوصة<strong>{{ report_data.get('fivem_artifact_count', 0) }}</strong></div>
         <div class="report-metric">مؤشرات FiveM<strong>{{ report_data.get('fivem_indicator_match_count', 0) }}</strong></div>
+        <div class="report-metric">قرائن عالية الثقة<strong>{{ report_data.get('high_confidence_finding_count', 0) }}</strong></div>
+        <div class="report-metric">قرائن متوسطة / منخفضة<strong>{{ report_data.get('medium_confidence_finding_count', 0) }} / {{ report_data.get('low_confidence_finding_count', 0) }}</strong></div>
       </div>
-      {% if screenshot_data_url %}
-      <div class="card" id="desktop-screenshot">
-        <h2>Desktop Screenshot · صورة سطح المكتب</h2>
-        <p class="muted">تم التقاط الصورة بعد موافقة منفصلة، وعرضها للمعاينة، ثم تأكيد إرسالها.</p>
-        <img src="{{ screenshot_data_url }}" alt="Consented desktop screenshot" style="display:block;max-width:100%;height:auto;max-height:850px;margin:12px auto;border:1px solid #ffffff24;border-radius:12px">
-        <p class="muted">وقت الالتقاط: {{ report_data.get('desktop_screenshot_captured_at') or 'غير متاح' }}</p>
-      </div>
-      {% endif %}
       <div class="finding-toolbar" role="search">
         <input id="forensic-search" type="search" placeholder="ابحث في النتائج والمسارات والتواريخ…" aria-label="Search findings, paths and timestamps">
         <button class="finding-filter" type="button" data-filter="all" aria-pressed="true">الكل</button>
@@ -1999,65 +1955,10 @@ def report_detail(report_id):
         <button class="finding-filter" type="button" data-filter="info" aria-pressed="false">معلومات</button>
         <span class="finding-counter" id="finding-counter">—</span>
       </div>
-      <div class="card" id="recent-apps">
-        <h2>سجل تشغيل التطبيقات — آخر 30 يومًا</h2>
-        <p class="muted">يعرض أسماء التطبيقات، ومسارات ملفاتها إذا أمكن تحديدها، ووقت آخر تشغيل التقريبي من سجل Windows Prefetch. قد لا يتوفر المسار لبعض التطبيقات، وقد تكون السجلات ناقصة إذا كان Prefetch معطلاً أو تم تنظيفه. هذا سجل تشغيل وليس سجل استهلاك الشبكة.</p>
-        {% for item in visible_recent_apps %}
-          <article class="process-embed" data-report-entry data-severity="info">
-            <div class="process-embed-head"><span>🕒</span><span class="process-embed-title">{{ item.get('app_name') or item.get('file_name') or 'تطبيق غير معروف' }}</span></div>
-            <div class="field"><b>مسار التطبيق</b><span dir="ltr">{{ item.get('path') or 'غير متاح' }}</span></div>
-            <div class="field"><b>وقت آخر تشغيل</b><span dir="ltr">{{ item.get('last_seen_display') or item.get('last_seen_at') or 'غير متاح' }}</span></div>
-          </article>
-        {% else %}<div class="empty-state">لا توجد سجلات تشغيل متاحة خلال آخر 30 يومًا.</div>{% endfor %}
-      </div>
-      <div class="card" id="recent-files">
-        <h2>Recent — الملفات الحديثة وآثار الملفات المحذوفة</h2>
-        <p class="muted">يعرض اختصارات الملفات الحديثة في Windows Recent. إذا كان الملف الهدف غير موجود، فقد يكون محذوفًا أو منقولًا؛ ولا نعدّه محذوفًا بشكل مؤكد إلا عند وجود سجل مطابق في سلة المحذوفات.</p>
-        {% for item in visible_recent_files %}
-          <article class="process-embed" data-report-entry data-severity="info">
-            <div class="process-embed-head"><span>🕘</span><span class="process-embed-title">{{ item.get('file_name') or item.get('shortcut_name') or 'ملف غير معروف' }}</span>
-              {% if item.get('recycle_bin_name_match') %}<span class="tag" style="background:#48221e;color:#ffc078">اسم مطابق في سلة المحذوفات — يحتاج مطابقة المسار</span>
-              {% elif item.get('target_status') == 'missing_or_moved' %}<span class="tag">الملف غير موجود — قد يكون محذوفًا أو منقولًا</span>
-              {% else %}<span class="tag">موجود</span>{% endif %}
-            </div>
-            <div class="field"><b>المسار الهدف</b><span dir="ltr">{{ item.get('target_path') or 'غير متاح' }}</span></div>
-            <div class="field"><b>وقت ظهور الاختصار — السعودية (UTC+3)</b><span dir="ltr">{{ item.get('last_accessed_display') or 'غير متاح' }}</span></div>
-            <div class="field"><b>مصدر الدليل</b><span>{{ item.get('evidence_source') or 'Windows Recent' }}</span></div>
-            {% if item.get('deleted_at') %}<div class="field"><b>وقت الحذف المسجل — السعودية (UTC+3)</b><span dir="ltr">{{ item.get('deleted_at_display') or 'غير متاح' }}</span></div>{% endif %}
-          </article>
-        {% else %}<div class="empty-state">لا توجد اختصارات ملفات حديثة في مجلد Recent.</div>{% endfor %}
-      </div>
-      <div class="card" id="defender-history">
-        <h2>Defender History · سجل حماية Windows</h2>
-        <p class="muted">أحداث الكشف والإجراء من Microsoft Defender Operational خلال آخر 90 يومًا. سجل تاريخي؛ لا يعني وحده وجود غش أو إصابة نشطة.</p>
-        {% for item in defender_history %}
-          <article class="process-embed {% if item.get('event_id') == 1116 %}flagged{% endif %}" data-report-entry data-severity="{{ 'warning' if item.get('event_id') == 1116 else 'info' }}">
-            <div class="process-embed-head"><span>🛡️</span><span class="process-embed-title">{{ item.get('threat_name') or 'Threat event' }}</span><span class="process-embed-meta">Event {{ item.get('event_id') }}</span></div>
-            <div class="field"><b>الوقت — السعودية (UTC+3)</b><span dir="ltr">{{ item.get('event_time_saudi') or item.get('event_time') or 'غير متاح' }}</span></div>
-            <div class="field"><b>الإجراء</b><span>{{ item.get('action_name') or 'غير مسجل' }}</span></div>
-            {% if item.get('affected_path') %}<div class="field"><b>المسار المتأثر (قد يكون منقحًا)</b><span dir="ltr">{{ item.get('affected_path') }}</span></div>{% endif %}
-            <div class="field"><b>المصدر</b><span>{{ item.get('source') }}</span></div>
-            <div class="muted">{{ item.get('interpretation') }}</div>
-          </article>
-        {% else %}<div class="empty-state">لا توجد أحداث ضمن النطاق، أو أن سجل Defender غير متاح. الحالة: {{ report_data.get('defender_history_status', {}).get('status', 'غير معروف') }}</div>{% endfor %}
-      </div>
-      <div class="card" id="usb-history">
-        <h2>USB Device History · سجل الأجهزة الخارجية</h2>
-        <p class="muted">سجل USB/USBSTOR التاريخي من Windows. لا نعرض الأرقام التسلسلية؛ نعرض بصمة مختصرة. وجود سجل لا يثبت أن الجهاز أزيل أو أنه متصل حاليًا.</p>
-        {% for item in usb_device_history %}
-          <article class="process-embed" data-report-entry data-severity="info">
-            <div class="process-embed-head"><span>🔌</span><span class="process-embed-title">{{ item.get('device_name') or 'USB device' }}</span><span class="process-embed-meta">{{ item.get('device_class') }}</span></div>
-            <div class="field"><b>آخر تعديل لسجل الجهاز — UTC</b><span dir="ltr">{{ item.get('last_registry_write') or 'غير متاح' }}</span></div>
-            <div class="field"><b>بصمة معرف الجهاز</b><span dir="ltr">{{ item.get('instance_fingerprint') }}</span></div>
-            <div class="field"><b>مصدر السجل</b><span>{{ item.get('registry_source') }}</span></div>
-            <div class="muted">{{ item.get('interpretation') }}</div>
-          </article>
-        {% else %}<div class="empty-state">لا توجد سجلات USB متاحة. الحالة: {{ report_data.get('usb_device_history_status', {}).get('status', 'غير معروف') }}</div>{% endfor %}
-      </div>
       <div class="card" id="report-notes"><h2>النتيجة والتوصية</h2><p>{{ status_detail }}</p><p class="muted">{{ report_data.get('note', 'النتائج الآلية مؤشرات أولية وتحتاج إلى مراجعة بشرية.') }}</p></div>
       <div class="card" id="process-list">
-        <h2>الملفات والعمليات</h2>
-        <p class="muted">أسماء الملفات ومساراتها وأوقات التشغيل وتواريخ الملفات المتاحة. تاريخ إنشاء الملف لا يثبت وقت تنزيله بدقة.</p>
+        <h2>العمليات المرتبطة بـ FiveM / GTA V</h2>
+        <p class="muted">يعرض هذا القسم العمليات التي ترتبط باللعبة أو طابقت مؤشرًا معروفًا فقط. لا يُعد اسم العملية وحده دليلًا نهائيًا.</p>
         <p class="muted">يمكنك استخدام شريط البحث والتصفية أعلى التقرير للبحث في جميع الأدلة.</p>
         <div class="muted" style="margin:10px 0">عرض {{ visible_processes|length }} من أصل {{ processes|length }} عملية · الصفحة {{ process_page }} من {{ process_pages }}</div>
         <div id="file-list">
@@ -2072,7 +1973,7 @@ def report_detail(report_id):
             <div class="field"><b>تاريخ تعديل الملف — السعودية (UTC+3)</b><span dir="ltr">{{ item.get('file_modified_at_display') or 'غير متاح' }}</span></div>
             <div class="field"><b>حالة التوثيق</b><span>{{ item.get('signature_label') or 'لم يتم التحقق' }}</span></div>
             {% if item.get('download_mark') %}<div class="field"><b>علامة تنزيل من الإنترنت</b><span>موجودة — لا تحدد وقت التنزيل بدقة</span></div>{% endif %}
-            {% if item.get('indicator_matches') %}<div class="field"><b>سبب الاشتباه · {{ item.get('indicator_category') or 'مؤشر' }}</b><span>{% for indicator in (item.get('indicator_matches_display') or item.get('indicator_matches', [])) %}<span class="tag">{{ indicator }}</span>{% endfor %}</span></div>{% endif %}
+            {% if item.get('indicator_matches') %}<div class="field"><b>المؤشرات المطابقة</b><span>{% for indicator in (item.get('indicator_matches_display') or item.get('indicator_matches', [])) %}<span class="tag">{{ indicator }}</span>{% endfor %}</span></div><div class="field"><b>مستوى الثقة الآلي</b><span>{{ item.get('evidence_confidence') or 'منخفض / غير محدد' }} · {{ item.get('triage_score', 0) }}/100</span></div><div class="field"><b>تفسير القرينة</b><span>{{ item.get('evidence_reason') or 'تحتاج مراجعة بشرية ومقارنة بالسياق.' }}</span></div>{% endif %}
           </article>
         {% else %}<div class="empty-state">لا توجد بيانات عمليات في هذا التقرير.</div>{% endfor %}
         </div><div class="reports-empty" id="file-none" style="display:none">ما فيه ملفات تطابق البحث.</div>
@@ -2082,8 +1983,8 @@ def report_detail(report_id):
         </div>{% endif %}
       </div>
       <div class="card" id="artifact-list">
-        <h2>ملفات البرامج والألعاب · C: و D:</h2>
-        <p class="muted">يعرض ملفات EXE وDLL وZIP وRAR من الفحص العام، إضافة إلى ملفات FiveM/GTA V من المواقع الشائعة مثل FiveM.app وCitizenFX ومجلد اللعبة والمستندات، بما فيها ASI وLUA وCFG وLOG وRPF وغيرها. الفحص محدود بالوقت وعدد العناصر؛ لا يضمن كشف كل الهاكات. تظهر المطابقات كقرائن للمراجعة وليست إثباتًا. يتم التحقق من توقيع EXE وDLL؛ الملفات المضغوطة لا تُفتح ولا تُنفّذ.</p>
+        <h2>أدلة FiveM / CitizenFX / GTA V</h2>
+        <p class="muted">ملفات اللعبة والإضافات والسجلات وملفات الموارد والإعدادات ضمن المسارات المحددة. تتم قراءة النصوص محليًا واستخراج أسماء المؤشرات وأرقام الأسطر فقط؛ لا يتم رفع محتوى الملفات. يتم فحص توقيع الملفات التنفيذية وحساب SHA-256 محليًا. قد تظهر نتائج خاطئة أو تفوت أدوات غير معروفة.</p>
         <div class="muted" style="margin:8px 0">حسب المصدر: {% for source,count in report_data.get('file_artifact_counts_by_source', {}).items() %}<span class="tag">{{ source }}: {{ count }}</span>{% endfor %}</div>
         {% if report_data.get('file_artifacts_truncated') %}<p class="muted">وصل الفحص إلى الحد الأعلى للعناصر؛ قد توجد عناصر إضافية لم تُدرج.</p>{% endif %}
         <div class="muted" style="margin:10px 0">عرض {{ visible_artifacts|length }} من أصل {{ artifacts|length }} عنصر · الصفحة {{ artifact_page }} من {{ artifact_pages }}</div>
@@ -2095,6 +1996,7 @@ def report_detail(report_id):
             <div class="field"><b>تاريخ الإنشاء</b><span dir="ltr">{{ item.get('created_display') or 'غير متاح' }}</span></div>
             <div class="field"><b>آخر تعديل</b><span dir="ltr">{{ item.get('modified_display') or 'غير متاح' }}</span></div>
             <div class="field"><b>حالة التوثيق</b><span>{{ item.get('signature_label') or 'غير موثق — لم يتم التحقق' }}</span></div>
+            {% if item.get('binary_analysis_status') %}<div class="field"><b>حالة تحليل الملف الثنائي</b><span>{{ item.get('binary_analysis_status') }}</span></div>{% endif %}
             {% if item.get('signature_publisher') %}<div class="field"><b>الناشر</b><span>{{ item.get('signature_publisher') }}</span></div>{% endif %}
             {% if item.get('context_flags') %}<div class="field"><b>سياق المجلد</b><span>{% for flag in item.get('context_flags', []) %}<span class="tag">{{ flag }}</span>{% endfor %}</span></div>{% endif %}
             {% if item.get('sha256') %}<div class="field"><b>SHA-256</b><span dir="ltr">{{ item.get('sha256') }}</span></div>{% endif %}
