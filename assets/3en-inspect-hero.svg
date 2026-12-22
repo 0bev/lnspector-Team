@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 900" role="img" aria-label="3EN INSPECT dark cyber security city artwork">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#05060a"/><stop offset=".5" stop-color="#11101a"/><stop offset="1" stop-color="#050609"/></linearGradient>
+ <radialGradient id="red"><stop stop-color="#ff4968" stop-opacity=".72"/><stop offset=".45" stop-color="#8d1534" stop-opacity=".28"/><stop offset="1" stop-color="#09080e" stop-opacity="0"/></radialGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#cbd0da"/><stop offset=".35" stop-color="#535866"/><stop offset="1" stop-color="#11141c"/></linearGradient>
+ <linearGradient id="beam"><stop stop-color="#ff234e" stop-opacity="0"/><stop offset=".5" stop-color="#ff315b" stop-opacity=".9"/><stop offset="1" stop-color="#ff234e" stop-opacity="0"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="16"/></filter>
+ <pattern id="grid" width="52" height="52" patternUnits="userSpaceOnUse"><path d="M52 0H0V52" fill="none" stroke="#aeb7cb" stroke-opacity=".08"/></pattern>
+</defs>
+<rect width="1800" height="900" fill="url(#bg)"/>
+<rect width="1800" height="900" fill="url(#grid)"/>
+<ellipse cx="900" cy="420" rx="650" ry="420" fill="url(#red)"/>
+<path d="M0 690 130 630 180 400 260 400 290 610 370 610 410 330 500 330 540 670 640 670 700 470 790 470 830 690 1800 690V900H0Z" fill="#090b12"/>
+<g fill="#111520" stroke="#76243b" stroke-opacity=".45" stroke-width="2">
+ <path d="M80 680V300h110v380zM220 680V210h145v470zM390 680V360h90v320zM1330 680V240h120v440zM1480 680V145h160v535zM1660 680V320h90v360z"/>
+ <path d="M240 210h105v-55h-65v-45h-40zM1500 145h115v-48h-75v-48h-40z"/>
+</g>
+<g fill="#fa3559" opacity=".6">
+ <path d="M110 340h8v60h-8zm0 90h8v25h-8zm160-190h8v75h-8zm0 100h8v40h-8zm1540-5h8v75h-8zm0 95h8v32h-8zm-280-250h8v70h-8zm0 95h8v42h-8z"/>
+</g>
+<g stroke="#ff365d" stroke-opacity=".3" fill="none"><path d="M0 760H1800M0 785H1800M100 0v900M1700 0v900"/><path d="M90 520h300l60-60h170M1410 500h170l55 55h165"/></g>
+<g transform="translate(900 420)">
+ <circle r="252" fill="none" stroke="#ff3158" stroke-opacity=".14" stroke-width="2"/>
+ <circle r="212" fill="none" stroke="#ff3158" stroke-opacity=".35" stroke-dasharray="4 15" stroke-width="2"/>
+ <circle r="165" fill="none" stroke="#d5d9e4" stroke-opacity=".14" stroke-width="1"/>
+ <ellipse rx="330" ry="126" fill="#ff214c" opacity=".18" filter="url(#glow)"/>
+ <path d="M-330 0Q-155-155 0-155T330 0Q155 155 0 155T-330 0Z" fill="#070910" stroke="url(#metal)" stroke-width="13"/>
+ <path d="M-285 0Q-130-112 0-112T285 0Q130 112 0 112T-285 0Z" fill="#1b111b" stroke="#fa4769" stroke-width="3"/>
+ <circle r="82" fill="#6c142e" stroke="#ff758d" stroke-width="4"/>
+ <circle r="59" fill="#e12a50" opacity=".9"/>
+ <circle r="31" fill="#030409"/>
+ <circle r="12" fill="#ff9cac" opacity=".8"/>
+ <path d="M-400 0H-270M270 0H400M0-280V-165M0 165V280" stroke="#ff4566" stroke-width="2" opacity=".7"/>
+</g>
+<g transform="translate(290 570)" opacity=".95">
+ <path d="M-190 310Q-180 120-120 25Q-95-90 0-165Q105-85 125 25Q190 135 200 310Z" fill="#05060a" stroke="#3b3440" stroke-width="5"/>
+ <path d="M-130 75Q-130-95 0-180Q125-95 135 75L70 30Q20-20-30 25Z" fill="#10121b" stroke="#7d3449" stroke-width="4"/>
+ <path d="M-35 4Q0-35 38 4L25 38H-24Z" fill="#f32e57" opacity=".28"/>
+ <path d="M-120 120l70-60M90 115l55 65" stroke="#ff3d60" stroke-opacity=".5" stroke-width="3"/>
+</g>
+<g transform="translate(1500 610)" opacity=".55"><path d="M-70-180Q0-240 70-180L45-110Q100-35 120 120H-120Q-100-35-45-110Z" fill="#05060a" stroke="#6e3045" stroke-width="4"/><path d="M-35-120h70M-50-70h100" stroke="#fa4566" stroke-opacity=".45" stroke-width="3"/></g>
+<path d="M0 820H1800" stroke="url(#beam)" stroke-width="4"/>
+<path d="M0 824L380 824 420 850H1380l40-26h380" fill="none" stroke="#ff3158" stroke-opacity=".55" stroke-width="2"/>
+<g fill="#dce0ea" opacity=".75" font-family="Arial,sans-serif" letter-spacing="8"><text x="90" y="865" font-size="17">3EN INSPECT  /  DIGITAL FORENSICS</text><text x="1390" y="865" font-size="15">AUTHORIZED INSPECTION</text></g>
+</svg>
