@@ -61,7 +61,6 @@ DISCORD_OAUTH_CLIENT_SECRET = os.environ.get("DISCORD_OAUTH_CLIENT_SECRET", "").
 DISCORD_OAUTH_REDIRECT_URI = os.environ.get("DISCORD_OAUTH_REDIRECT_URI", "").strip()
 DISCORD_GUILD_ID = os.environ.get("DISCORD_GUILD_ID", "1556983204219715614").strip()
 DISCORD_ALLOWED_ROLE_ID = os.environ.get("DISCORD_ALLOWED_ROLE_ID", "1556984184558325830").strip()
-DISCORD_ADDONS_ROLE_ID = os.environ.get("DISCORD_ADDONS_ROLE_ID", "1556984197430779954").strip()
 DISCORD_BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
 GITHUB_ACTIONS_TOKEN = os.environ.get("GITHUB_ACTIONS_TOKEN", "").strip()
 GITHUB_REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "dlta30/lnspector-Team")
@@ -1241,7 +1240,7 @@ def home():
             item["created_at_display"] = format_saudi_time(item.get("created_at"))
             item["expires_at_display"] = format_saudi_time(item.get("expires_at"))
         staff_count = con.execute("SELECT COUNT(*) n FROM users").fetchone()["n"] if user["role"] == "owner" else None
-    return page("""<section class="card" style="background:radial-gradient(ellipse at 0% 50%,#40101e 0,transparent 58%),linear-gradient(120deg,#17121d,#0c0d14);border-color:#48202c"><div class="eyebrow">3EN SECURITY OPERATIONS</div><h2 style="font-size:25px;margin-top:10px">مرحباً بك في Inspect</h2><p class="muted">إدارة جلسات الفحص ومراجعة النتائج والتقارير من لوحة واحدة.</p><a class="btn" href="{{ url_for('sessions_page') }}">＋ بدء جلسة فحص جديدة</a>{% if addons_enabled %}<a class="btn" style="background:linear-gradient(135deg,#60304f,#321b3c);border-color:#a85c91" href="{{ url_for('addons_studio') }}">◈ فتح ADDONS STUDIO</a>{% endif %}</section>
+    return page("""<section class="card" style="background:radial-gradient(ellipse at 0% 50%,#40101e 0,transparent 58%),linear-gradient(120deg,#17121d,#0c0d14);border-color:#48202c"><div class="eyebrow">3EN SECURITY OPERATIONS</div><h2 style="font-size:25px;margin-top:10px">مرحباً بك في Inspect</h2><p class="muted">إدارة جلسات الفحص ومراجعة النتائج والتقارير من لوحة واحدة.</p><a class="btn" href="{{ url_for('sessions_page') }}">＋ بدء جلسة فحص جديدة</a></section>
     <div class="grid">
       <div class="card"><div class="muted">إجمالي الجلسات</div><div class="metric">{{ total_sessions }}</div><div class="muted">كل الجلسات المسجلة</div></div>
       <div class="card"><div class="muted">انتظار النتائج</div><div class="metric">{{ pending_sessions }}</div><div class="muted">جلسات لم يصل تقريرها بعد</div></div>
