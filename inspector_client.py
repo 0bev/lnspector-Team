@@ -2052,16 +2052,16 @@ class InspectorApp(tk.Tk):
             ]
             self.update_progress(20, "جمع مؤشرات العمليات المرتبطة بالألعاب فقط...")
             fivem_files = collect_fivem_artifacts(
-                self.update_progress, max_files=1800, max_scan_seconds=10
+                self.update_progress, max_files=4000, max_scan_seconds=22
             )
             fivem_log_findings = collect_fivem_log_evidence(
-                self.update_progress, max_files=80, max_scan_seconds=12
+                self.update_progress, max_files=140, max_scan_seconds=20
             )
             fivem_script_findings = collect_fivem_script_evidence(
-                self.update_progress, max_files=250, max_scan_seconds=12
+                self.update_progress, max_files=500, max_scan_seconds=20
             )
             binary_analysis = analyze_fivem_binaries(
-                fivem_files, self.update_progress, max_files=100
+                fivem_files, self.update_progress, max_files=250
             )
             files = [
                 row for row in fivem_files
