@@ -1,69 +1,58 @@
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
-# 3EN FIGHT app icon — intentionally matches static/favicon.svg on the website.
+# 3EN INSPECT — matching eye mark for the website and Windows client.
 SIZE = 512
 SCALE = 4
-# Draw in a 64px design grid, then upscale to the full 512px icon.
 N = 64 * SCALE
-im = Image.new("RGBA", (N, N), "#08090d")
+im = Image.new("RGBA", (N, N), "#080a11")
 draw = ImageDraw.Draw(im)
 
 def p(value):
     return int(value * SCALE)
 
-# Full-size website-matched rounded square and clear burgundy outline.
-draw.rounded_rectangle(
-    (p(2), p(2), p(62), p(62)),
-    radius=p(12),
-    outline="#ff365c",
-    width=p(2.5),
-)
-
-# Red gradient strokes matching the website favicon.
-def gradient_line(x1, y, x2, color_left="#ff536d", color_right="#b50932", width=3):
+def gradient_line(points, start="#ff8399", end="#8c1838", width=2.2):
     from PIL import ImageColor
-    c1 = ImageColor.getrgb(color_left)
-    c2 = ImageColor.getrgb(color_right)
-    length = max(1, p(x2 - x1))
-    for offset in range(length + 1):
-        t = offset / length
-        color = tuple(round(c1[i] * (1 - t) + c2[i] * t) for i in range(3))
-        x = p(x1) + offset
-        draw.line((x, p(y), x, p(y)), fill=color, width=p(width))
-    draw.line((p(x1), p(y), p(x2), p(y)), fill=color_right, width=p(width), joint="curve")
+    a, b = ImageColor.getrgb(start), ImageColor.getrgb(end)
+    total = max(1, len(points) - 1)
+    for i in range(total):
+        t = i / total
+        color = tuple(round(a[k] * (1 - t) + b[k] * t) for k in range(3))
+        draw.line([(p(x), p(y)) for x, y in points[i:i+2]], fill=color, width=p(width))
 
-gradient_line(8, 17, 56, width=3.5)
-gradient_line(15, 51, 49, width=2.5)
+# Rounded app tile and restrained outer frame.
+draw.rounded_rectangle((p(1.5), p(1.5), p(62.5), p(62.5)), radius=p(14),
+                       fill="#080a11", outline="#713047", width=p(1.2))
 
-# Strong centered 3EN wordmark, same proportions and clean white treatment as the site.
-font = None
-font_candidates = [
-    "C:/Windows/Fonts/arialbd.ttf",
-    "C:/Windows/Fonts/seguisb.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-]
-for candidate in font_candidates:
-    try:
-        font = ImageFont.truetype(candidate, p(27))
-        break
-    except OSError:
-        continue
-if font is None:
-    font = ImageFont.load_default()
+# A smooth, symmetric eye contour built from cubic Bezier samples.
+def cubic(a, b, c, d, steps=36):
+    out = []
+    for i in range(steps + 1):
+        t = i / steps
+        u = 1 - t
+        x = u**3*a[0] + 3*u*u*t*b[0] + 3*u*t*t*c[0] + t**3*d[0]
+        y = u**3*a[1] + 3*u*u*t*b[1] + 3*u*t*t*c[1] + t**3*d[1]
+        out.append((x, y))
+    return out
 
-text = "3EN"
-bbox = draw.textbbox((0, 0), text, font=font, stroke_width=0)
-tw = bbox[2] - bbox[0]
-th = bbox[3] - bbox[1]
-x = (N - tw) // 2 - bbox[0]
-y = p(32) - (th // 2) - bbox[1]
-draw.text((x, y), text, font=font, fill="#ffffff")
+upper = cubic((7, 32), (18, 12), (46, 12), (57, 32))
+lower = cubic((57, 32), (46, 52), (18, 52), (7, 32))
+gradient_line(upper, width=2.6)
+gradient_line(lower, start="#8c1838", end="#ff8399", width=2.6)
+
+# Iris with layered crimson rings and a dark pupil.
+for radius, color in [(12.4, "#321322"), (10.8, "#8c1e3d"), (8.8, "#e54465"), (6.4, "#a52b4b")]:
+    draw.ellipse((p(32-radius), p(32-radius), p(32+radius), p(32+radius)),
+                 fill=color, outline="#ff8298", width=p(.35))
+draw.ellipse((p(27), p(27), p(37), p(37)), fill="#05060a")
+draw.ellipse((p(28.4), p(27.8), p(31.2), p(30.6)), fill="#fff2f5")
+draw.ellipse((p(35.2), p(34.2), p(36.5), p(35.5)), fill="#ff9eb0")
+
+# Small technical corner accents.
+draw.line((p(10), p(10), p(22), p(10)), fill="#f45a78", width=p(1.4))
+draw.line((p(42), p(54), p(54), p(54)), fill="#a92b4b", width=p(1.4))
 
 im = im.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
 im.save("3en.png", optimize=True)
-im.save(
-    "3en.ico",
-    format="ICO",
-    sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
-)
-print(f"Generated full-size 3EN FIGHT icons: {im.size}; PNG and multi-resolution ICO created.")
+im.save("3en.ico", format="ICO",
+        sizes=[(16,16), (24,24), (32,32), (48,48), (64,64), (128,128), (256,256)])
+print("Generated 3EN INSPECT eye icon: PNG and multi-resolution ICO.")
