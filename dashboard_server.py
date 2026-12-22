@@ -1955,7 +1955,7 @@ def report_detail(report_id):
         <button class="finding-filter" type="button" data-filter="info" aria-pressed="false">معلومات</button>
         <span class="finding-counter" id="finding-counter">—</span>
       </div>
-      <div class="card" id="report-notes"><h2>النتيجة والتوصية</h2><p>{{ status_detail }}</p><p class="muted">{{ report_data.get('note', 'النتائج الآلية مؤشرات أولية وتحتاج إلى مراجعة بشرية.') }}</p></div>
+      <div class="card" id="report-notes"><h2>نطاق الفحص وملاحظات المحلل</h2><p>{{ status_detail }}</p><p class="muted">{{ report_data.get('scan_scope', 'النطاق: بيانات العمليات المرتبطة بـ FiveM/GTA V وملفات اللعبة والسجلات والموارد المحددة.') }}</p><p class="muted">{{ report_data.get('note', 'النتائج الآلية مؤشرات أولية وتحتاج إلى مراجعة بشرية.') }}</p><p class="muted">لا تتعامل مع نتيجة الأداة كإدانة تلقائية. تحقق من الملف ومصدره وتوقيعه وسياق تشغيله قبل اتخاذ القرار.</p></div>
       <div class="card" id="process-list">
         <h2>العمليات المرتبطة بـ FiveM / GTA V</h2>
         <p class="muted">يعرض هذا القسم العمليات التي ترتبط باللعبة أو طابقت مؤشرًا معروفًا فقط. لا يُعد اسم العملية وحده دليلًا نهائيًا.</p>
@@ -2010,7 +2010,7 @@ def report_detail(report_id):
       </div>
       <script>(function(){const input=document.getElementById('forensic-search'),entries=Array.from(document.querySelectorAll('[data-report-entry]')),filters=Array.from(document.querySelectorAll('[data-filter]')),counter=document.getElementById('finding-counter');let active='all';function apply(){const q=(input?.value||'').trim().toLocaleLowerCase();let shown=0;entries.forEach(el=>{const text=(el.innerText||'').toLocaleLowerCase(),severity=el.dataset.severity||'info';const ok=(active==='all'||severity===active)&&(!q||text.includes(q));el.style.display=ok?'block':'none';if(ok)shown++;});if(counter)counter.textContent=shown+' / '+entries.length+' entries';}filters.forEach(btn=>btn.addEventListener('click',()=>{active=btn.dataset.filter;filters.forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));apply();}));input?.addEventListener('input',apply);apply();})();</script>
     </div></main></div>
-    """,r=r,report_data=report_data,processes=processes,visible_processes=visible_processes,process_page=process_page,process_pages=process_pages,process_count=process_count,match_count=match_count,startup=startup,findings=findings,artifacts=artifacts,visible_artifacts=visible_artifacts,artifact_page=artifact_page,artifact_pages=artifact_pages,file_artifact_count=file_artifact_count,status_title=status_title,status_class=status_class,status_detail=status_detail,actor_role=actor["role"],source_label=source_label,target_label=target_label,recent_apps=recent_apps,visible_recent_apps=visible_recent_apps,recent_files=recent_files,visible_recent_files=visible_recent_files,defender_history=defender_history,usb_device_history=usb_device_history,screenshot_data_url=screenshot_data_url)
+    """,r=r,report_data=report_data,processes=processes,visible_processes=visible_processes,process_page=process_page,process_pages=process_pages,process_count=process_count,match_count=match_count,startup=startup,findings=findings,artifacts=artifacts,visible_artifacts=visible_artifacts,artifact_page=artifact_page,artifact_pages=artifact_pages,file_artifact_count=file_artifact_count,status_title=status_title,status_class=status_class,status_detail=status_detail,actor_role=actor["role"],source_label=source_label,target_label=target_label,)
 
 @app.post("/reports/<int:report_id>/send-discord")
 @login_required
