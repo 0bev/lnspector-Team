@@ -50,7 +50,6 @@ SUSPICIOUS_TERMS = (
 )
 GAME_PROCESS_TERMS = {
     "FiveM": ("fivem.exe", "citizenfx", "gta5.exe", "gta process"),
-    "Fortnite": ("fortniteclient", "easyanticheat", "epicgameslauncher"),
 }
 
 def classify_game_context(process_name, executable_path):
