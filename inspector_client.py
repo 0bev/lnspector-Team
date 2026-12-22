@@ -1923,6 +1923,22 @@ class InspectorApp(tk.Tk):
         tk.Label(progress_card, textvariable=self.progress_status, bg="#0a0810",
                  fg="#c8bdc9", font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(10, 0))
 
+        # Visible, truthful inspection stages — no fake rotating progress.
+        stages = tk.Frame(progress_card, bg="#0a0810")
+        stages.pack(fill="x", pady=(16, 0))
+        self.progress_step_labels = []
+        for index, caption in enumerate(("PROCESSES", "FIVEM FILES", "LOGS & RESOURCES", "FILE ANALYSIS", "REPORT")):
+            step = tk.Frame(stages, bg="#17111b", padx=8, pady=8,
+                            highlightbackground="#382132", highlightthickness=1)
+            step.pack(side="left", fill="x", expand=True, padx=(0 if index == 0 else 5, 0))
+            dot = tk.Label(step, text="○", bg="#17111b", fg="#746879",
+                           font=("Segoe UI", 10, "bold"))
+            dot.pack(side="left")
+            label = tk.Label(step, text=caption, bg="#17111b", fg="#8e8494",
+                             font=("Segoe UI", 7, "bold"))
+            label.pack(side="left", padx=(5, 0))
+            self.progress_step_labels.append((dot, label))
+
         tk.Label(shell, text="AUTHORIZED SESSION  •  3EN INSPECT",
                  bg=BG, fg="#766b78", font=("Segoe UI", 8, "bold")).pack(anchor="center")
 
@@ -1975,6 +1991,17 @@ class InspectorApp(tk.Tk):
         self._progress_message = str(text)
         current = self._progress_value
         message = self._progress_text(self._progress_message)
+        raw_message = str(text).casefold()
+        if "اكتمل الفحص" in raw_message or "preparing report" in message.casefold():
+            active_step = 4
+        elif any(word in raw_message for word in ("توقيع", "بصمات", "ثنائي", "authenticode", "sha-256", "sha256")):
+            active_step = 3
+        elif any(word in raw_message for word in ("سجلات", "موارد", "إعدادات", "logs", "resources")):
+            active_step = 2
+        elif any(word in raw_message for word in ("ملفات fivem", "مواقع fivem", "ملفات اللعبة", "game-related locations")):
+            active_step = 1
+        else:
+            active_step = 0
         def paint():
             if not self.winfo_exists():
                 return
@@ -1984,6 +2011,17 @@ class InspectorApp(tk.Tk):
                 self.progress_percent.set(f"{current}%")
             if hasattr(self, "progress_status"):
                 self.progress_status.set(message)
+            for index, pair in enumerate(getattr(self, "progress_step_labels", [])):
+                dot, label = pair
+                if index < active_step:
+                    dot.configure(text="✓", fg="#63d9aa")
+                    label.configure(fg="#b7c7c2")
+                elif index == active_step:
+                    dot.configure(text="●", fg="#ff6d8a")
+                    label.configure(fg="#fff0f3")
+                else:
+                    dot.configure(text="○", fg="#746879")
+                    label.configure(fg="#8e8494")
         self.after(0, paint)
 
     def _close_then_offer_folder(self):
