@@ -2177,22 +2177,24 @@ def report_pdf(report_id):
 
     if process_findings:
         story.append(p(T("مؤشرات أسماء العمليات — مراجعة يدوية","Process name indicators — manual review"),"Head3EN"))
-        rows=[[c(T("العملية","Process")),c(T("المسار","Path")),c(T("المؤشرات","Indicators")),c(T("التوقيع","Signature"))]]
+        rows=[[c(T("العملية","Process")),c(T("المسار","Path")),c(T("المؤشرات","Indicators")),c(T("الثقة / الدرجة","Confidence / score")),c(T("التوقيع","Signature"))]]
         for item in process_findings[:100]:
-            rows.append([c(item.get("process_name") or item.get("file_name"),100),c(item.get("executable_path"),220),c(", ".join(str(v) for v in item.get("indicator_matches",[])[:8]),140),c(item.get("signature_label"),100)])
-        story.append(table(rows,[34*mm,61*mm,43*mm,36*mm]))
+            confidence = str(item.get("evidence_confidence") or "low") + " / " + str(item.get("triage_score", 0)) + "/100"
+            rows.append([c(item.get("process_name") or item.get("file_name"),100),c(item.get("executable_path"),220),c(", ".join(str(v) for v in item.get("indicator_matches",[])[:8]),140),c(confidence,60),c(item.get("signature_label"),100)])
+        story.append(table(rows,[29*mm,53*mm,42*mm,30*mm,20*mm]))
 
     if artifacts:
         story.append(p(T("جرد الملفات والمجلدات — المؤشرات أولًا ثم الأحدث","Files and folders inventory — indicators first, newest next"),"Head3EN"))
         ordered=sorted([x for x in artifacts if isinstance(x,dict)],key=lambda x:(bool(x.get("indicator_matches")),str(x.get("modified_at") or "")),reverse=True)
-        rows=[[c(T("النوع","Type")),c(T("الملف","File / folder")),c(T("المسار","Path")),c(T("آخر تعديل — السعودية","Modified — Saudi Arabia")),c(T("المؤشرات / الحالة","Indicators / status"))]]
+        rows=[[c(T("النوع","Type")),c(T("الملف","File")),c(T("المسار","Path")),c(T("SHA-256","SHA-256")),c(T("المؤشرات / الثقة","Indicators / confidence"))]]
         for item in ordered[:180]:
             indicators=", ".join(str(v) for v in item.get("indicator_matches",[])[:5]) or T("لا توجد مطابقة اسمية","No name match")
-            modified=format_saudi_time(item.get("modified_at"),language) if item.get("modified_at") else item.get("modified_display")
-            rows.append([c(item.get("artifact_type") or T("ملف","file"),40),c(item.get("file_name") or item.get("name"),90),c(item.get("path") or item.get("file_path"),180),c(modified,100),c(indicators+" · "+str(item.get("signature_label") or ""),140)])
-        story.append(table(rows,[18*mm,30*mm,50*mm,39*mm,39*mm]))
+            confidence = str(item.get("evidence_confidence") or "—") + " / " + str(item.get("triage_score", 0)) + "/100"
+            digest = str(item.get("sha256") or "—")[:24]
+            rows.append([c(item.get("artifact_type") or T("ملف","file"),40),c(item.get("file_name") or item.get("name"),90),c(item.get("path") or item.get("file_path"),180),c(digest,50),c(indicators+" · "+confidence+" · "+str(item.get("signature_label") or ""),140)])
+        story.append(table(rows,[18*mm,28*mm,54*mm,34*mm,42*mm]))
 
-    story.extend([Spacer(1,5*mm),p(T("المنهجية والقيود","Method and limitations"),"Head3EN"),p(T("سجل البرامج يجمع العمليات الجارية وبيانات Windows Prefetch لآخر 30 يومًا؛ وقت Prefetch تقريبي وقد لا يتوفر. إذا بقي سجل Prefetch بعد حذف ملف EXE فقد يظهر البرنامج المحذوف بوقت تشغيل تقريبي. تطابق الاسم في سلة المحذوفات لا يؤكد تطابق المسار، ولا يمكن استعادة الملفات المحذوفة نهائيًا من هذه البيانات. قد يؤثر تعطيل Prefetch أو تنظيفه أو الصلاحيات وحدود الفحص على النتائج. المؤشرات تستلزم مراجعة بشرية ولا تثبت الغش.","App history includes applications observed running within the last 30 days and Windows Prefetch records from that period. Prefetch timestamps are approximate; executable paths may be unavailable when Windows App Paths cannot resolve them. This is not Windows Network Data Usage and does not show network traffic or destinations. Disabled or cleared Prefetch, permissions, and scan limits can affect coverage. Indicators require human review and do not prove cheating.")),p(T("لا تُشغّل الملفات أو تُعدّل أو تُرفع محتوياتها.","Files are not executed, modified, or uploaded as content.")),PageBreak(),p(T("بيانات التقرير الخام (ملحق JSON)","Raw report data (JSON appendix)"),"Head3EN"),Preformatted(payload[:100000],styles["Raw3EN"],maxLineLength=100)])
+    story.extend([Spacer(1,5*mm),p(T("المنهجية والقيود","Method and limitations"),"Head3EN"),p(T("يقتصر الفحص على بيانات العمليات المرتبطة بـ FiveM/GTA V، وملفات اللعبة المحددة، وسجلات CitizenFX وملفات الموارد/الإعدادات. تُحلل الملفات محليًا ولا يُرفع محتواها؛ يرسل التقرير أسماء المؤشرات والبيانات الوصفية وأرقام الأسطر فقط. لا يجمع الفحص لقطات شاشة أو سجل Prefetch أو سجل Defender أو USB أو بيانات المتصفح أو المحادثات أو حركة الشبكة أو ذاكرة اللعبة. حدود الملفات والوقت والصلاحيات قد تؤثر على التغطية. المؤشرات ودرجات الثقة قرائن للمراجعة البشرية وليست إثباتًا للغش.","The scan is limited to FiveM/GTA V process metadata, selected game files, CitizenFX logs, and resource/configuration files. Files are analyzed locally; only indicator labels, metadata, and line numbers are reported. No screenshots, Prefetch, Defender, USB, browser, chat, network traffic, or game-memory data is collected. File, time, and permission limits affect coverage. Indicators and confidence scores are leads for human review, not proof of cheating.")),p(T("لا تُشغّل الملفات أو تُعدّل أو تُرفع محتوياتها.","Files are not executed, modified, or uploaded as content.")),PageBreak(),p(T("بيانات التقرير الخام (ملحق JSON)","Raw report data (JSON appendix)"),"Head3EN"),Preformatted(payload[:100000],styles["Raw3EN"],maxLineLength=100)])
     def draw_report_footer(canvas_obj, doc_obj):
         canvas_obj.saveState()
         canvas_obj.setFont(font_name, 8)
