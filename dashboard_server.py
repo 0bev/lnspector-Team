@@ -985,6 +985,59 @@ td{background:#ffffff04;border-bottom:1px solid #ffffff08;padding:13px;color:#d9
  .dash-hero-copy{padding:0}
 }
 </style>
+
+<style id="3en-operations-redesign">
+/* 3EN INSPECT — unified operations interface */
+:root{--glass:rgba(16,20,31,.82);--glass-line:rgba(255,255,255,.09);--glow:rgba(238,54,91,.18)}
+html{scroll-behavior:smooth}
+body{background-color:#070910;background-image:radial-gradient(ellipse at 14% 0%,#4b1326 0,transparent 34%),radial-gradient(ellipse at 92% 14%,#1c2340 0,transparent 30%),linear-gradient(180deg,#080a11 0%,#070910 55%,#090b12 100%)}
+header{backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);border-bottom-color:#ffffff14}
+header>div>small{display:block;margin-top:4px}
+nav a{position:relative;overflow:hidden}
+nav a:after{content:"";position:absolute;inset:auto 14px 5px;height:1px;background:linear-gradient(90deg,transparent,#ff718d,transparent);transform:scaleX(0);transition:transform .22s}
+nav a:hover:after{transform:scaleX(1)}
+.wrap{animation:en-enter .42s ease both}
+@keyframes en-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.card{position:relative;isolation:isolate;overflow:hidden;transition:border-color .22s,transform .22s,box-shadow .22s}
+.card:hover{border-color:#ff6c8735;box-shadow:0 22px 65px #0006,0 0 35px #e93b5d0a}
+.card h2{display:flex;align-items:center;gap:10px}
+.card h2:before{content:"";width:3px;height:19px;border-radius:4px;background:linear-gradient(#ff9aaa,#d72b4e);box-shadow:0 0 15px #ff315455}
+.grid>.card{min-height:132px}
+.metric{font-variant-numeric:tabular-nums;text-shadow:0 0 24px #ff4c7022}
+.btn{position:relative;overflow:hidden;isolation:isolate}
+.btn:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(110deg,transparent 20%,#ffffff24 48%,transparent 75%);transform:translateX(-120%);transition:transform .55s}
+.btn:hover:before{transform:translateX(120%)}
+input,select,textarea{transition:border-color .18s,box-shadow .18s,background .18s}
+input:hover,select:hover,textarea:hover{border-color:#596076}
+.notice{box-shadow:inset 3px 0 #ff526f,0 10px 30px #0003}
+table{border-spacing:0 7px}
+thead th{position:sticky;top:0;z-index:1;background:#171c2a}
+tbody tr{transition:transform .16s,filter .16s}
+tbody tr:hover{transform:translateY(-1px);filter:brightness(1.08)}
+tbody td:first-child{border-radius:0 10px 10px 0}
+tbody td:last-child{border-radius:10px 0 0 10px}
+body[dir="ltr"] tbody td:first-child{border-radius:10px 0 0 10px}
+body[dir="ltr"] tbody td:last-child{border-radius:0 10px 10px 0}
+pre{border:1px solid #ffffff12;box-shadow:inset 0 1px #ffffff05}
+.inspect-dashboard-hero{isolation:isolate;min-height:410px;border-radius:25px}
+.inspect-dashboard-hero:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(115deg,#ff476012,transparent 45%),repeating-linear-gradient(0deg,transparent 0 39px,#ffffff06 40px),repeating-linear-gradient(90deg,transparent 0 39px,#ffffff06 40px);mask-image:linear-gradient(90deg,#000,transparent 75%);pointer-events:none}
+.dash-hero-copy h2{max-width:650px;text-wrap:balance}
+.dash-hero-actions .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding-inline:19px}
+.dash-hero-foot{font-variant-numeric:tabular-nums}
+.login-shell,.inspect-login{box-shadow:0 36px 120px #000b,0 0 90px #b92c5014}
+.login-form{position:relative}
+.login-form:before{content:"";position:absolute;top:0;right:0;left:0;height:1px;background:linear-gradient(90deg,transparent,#ff829955,transparent)}
+.login-security{padding:11px 13px;border:1px solid #ffffff10;border-radius:11px;background:#ffffff04}
+.language-toggle{backdrop-filter:blur(12px)}
+footer{color:#69758a!important}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#080a11}
+::-webkit-scrollbar-thumb{background:#343044;border:2px solid #080a11;border-radius:20px}
+::-webkit-scrollbar-thumb:hover{background:#754052}
+:focus-visible{outline:2px solid #ff8098!important;outline-offset:3px}
+@media(max-width:760px){.inspect-dashboard-hero{min-height:360px}.dash-hero-actions{display:grid;grid-template-columns:1fr}.dash-hero-actions .btn{width:100%}.card{padding:18px}.wrap{padding-inline:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.wrap{animation:none}*,*:before,*:after{transition:none!important}}
+</style>
 <div class="wrap">{% for msg in get_flashed_messages() %}<div class="notice">{{ msg }}</div>{% endfor %}{{ body|safe }}</div><footer style="text-align:center;padding:18px 12px 24px;color:#778094;font-size:11px;letter-spacing:1px;border-top:1px solid #ffffff10;margin-top:28px">BY:BEV</footer></html>
 """
 
