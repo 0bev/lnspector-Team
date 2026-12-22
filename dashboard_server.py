@@ -704,7 +704,8 @@ def login_required(fn):
         if not user:
             return redirect(url_for("login", next=request.path))
         if not user["is_inspect"] and request.endpoint != "logout":
-            abort(403)
+            session.clear()
+            return redirect(url_for("login"))
         return fn(*args, **kwargs)
     return wrapped
 
@@ -955,8 +956,10 @@ def page(body, **context):
 @app.get("/login")
 def login():
     existing_user = current_user()
-    if existing_user:
+    if existing_user and existing_user["is_inspect"]:
         return redirect(url_for("home"))
+    if existing_user:
+        session.clear()
     return page("""<main class="login-shell inspect-login"><section class="login-hero"><div class="login-brand"><span class="login-mark">3</span><span>3EN <b>INSPECT</b></span></div><div class="login-visual"><div class="scan-orbit orbit-one"></div><div class="scan-orbit orbit-two"></div><div class="scan-eye"><span></span></div><div class="scan-line"></div></div><div class="login-copy"><div class="eyebrow">FIVEM SECURITY INTELLIGENCE</div><h2>INSPECT<br><span>WITH EVIDENCE.</span></h2><p class="muted">منصة فحص وتحليل أدلة FiveM، بجلسات آمنة وتقارير واضحة ومراجعة بشرية.</p></div><div class="login-foot"><span>PRIVATE INSPECTION NETWORK</span><span>SECURE ACCESS · DISCORD</span></div></section><section class="login-form"><div class="eyebrow">AUTHORIZED ACCESS</div><h2>مرحبًا بعودتك</h2><p class="muted">سجّل الدخول بحساب Discord المرتبط برتبة INSPECT للوصول إلى لوحة الفحص.</p><a class="btn discord-login-btn" href="{{ url_for('discord_login') }}"><span class="discord-symbol">◉</span><span>المتابعة باستخدام Discord</span><span class="login-arrow">←</span></a><div class="login-security"><span class="security-dot"></span><span>التحقق من الرتبة يتم مباشرة عبر Discord</span></div><div class="login-divider"><span>3EN INSPECT</span></div><p class="login-privacy">لا يبدأ أي فحص من صفحة الدخول. كل جلسة فحص تتطلب موافقة صاحب الجهاز.</p></section></main>""")
 
 def establish_login(user, reason):
