@@ -1,4 +1,4 @@
-name: Build Windows Inspector EXE
+name: Build 3EN INSPECT Windows Client
 
 on:
   workflow_dispatch:
@@ -61,7 +61,7 @@ jobs:
         env:
           SESSION_CODE: ${{ inputs.session_code }}
         run: |
-          $name = "3eN-Fight"
+          $name = "3EN-INSPECT"
           if ($env:SESSION_CODE) { $name = "$name-$($env:SESSION_CODE.ToUpper())" }
           # Use onedir instead of onefile: avoids the self-extracting single-file bootloader.
           # No UPX, packer, obfuscation, or security-tool exclusions are used.
@@ -87,7 +87,7 @@ jobs:
       - name: Upload the application bundle
         uses: actions/upload-artifact@v4
         with:
-          name: 3eN-Fight-${{ inputs.session_code || 'Generic' }}
+          name: 3EN-INSPECT-${{ inputs.session_code || 'Generic' }}
           path: dist/*.zip
           if-no-files-found: error
           retention-days: 14
