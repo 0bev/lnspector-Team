@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo ==========================================
-echo  3EN Fight - Session EXE Builder
+echo  3EN INSPECT - Session EXE Builder
 echo  by:ROITH
 echo ==========================================
 set /p SESSION_CODE=Paste the NEW one-time session code from the dashboard: 
@@ -25,12 +25,12 @@ python make_icon.py
 if errorlevel 1 goto fail
 echo SESSION_CODE = "%SESSION_CODE%" > session_config.py
 REM Build one standalone EXE without obfuscation or packers.
-python -m PyInstaller --noconfirm --clean --noupx --onefile --windowed --name "3eN-Fight-%SESSION_CODE%" --icon 3en.ico --add-data "3en.ico;." --hidden-import session_config inspector_client.py
+python -m PyInstaller --noconfirm --clean --noupx --onefile --windowed --name "3EN-INSPECT-%SESSION_CODE%" --icon 3en.ico --add-data "3en.ico;." --hidden-import session_config inspector_client.py
 if errorlevel 1 goto fail
 if exist session_config.py del session_config.py
 echo.
 echo BUILD COMPLETE:
-echo dist\3eN-Fight-%SESSION_CODE%.exe
+echo dist\3EN-INSPECT-%SESSION_CODE%.exe
  echo The standalone EXE is ready to distribute for this session.
 echo Give this EXE only to the device owner for this session.
 echo It shows the inspection scope and requires consent before scanning.
