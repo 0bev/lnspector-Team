@@ -24,14 +24,17 @@ if errorlevel 1 goto fail
 python make_icon.py
 if errorlevel 1 goto fail
 echo SESSION_CODE = "%SESSION_CODE%" > session_config.py
-REM Build one standalone EXE without obfuscation or packers.
-python -m PyInstaller --noconfirm --clean --noupx --onefile --windowed --name "3EN-INSPECT-%SESSION_CODE%" --icon 3en.ico --add-data "3en.ico;." --hidden-import session_config inspector_client.py
+REM Build a transparent onedir bundle without obfuscation or packers.
+python -m PyInstaller --noconfirm --clean --noupx --onedir --windowed --name "3EN-INSPECT-%SESSION_CODE%" --icon 3en.ico --add-data "3en.ico;." --add-data "3en.png;." --add-data "3en-inspect-hero.jpg;." --hidden-import session_config inspector_client.py
 if errorlevel 1 goto fail
 if exist session_config.py del session_config.py
+powershell -NoProfile -Command "Compress-Archive -Path 'dist\3EN-INSPECT-%SESSION_CODE%\*' -DestinationPath 'dist\3EN-INSPECT-%SESSION_CODE%.zip' -Force"
+if errorlevel 1 goto fail
 echo.
 echo BUILD COMPLETE:
-echo dist\3EN-INSPECT-%SESSION_CODE%.exe
- echo The standalone EXE is ready to distribute for this session.
+echo dist\3EN-INSPECT-%SESSION_CODE%\3EN-INSPECT-%SESSION_CODE%.exe
+echo Bundle: dist\3EN-INSPECT-%SESSION_CODE%.zip
+ echo The session-specific inspection bundle is ready to distribute.
 echo Give this EXE only to the device owner for this session.
 echo It shows the inspection scope and requires consent before scanning.
 pause
