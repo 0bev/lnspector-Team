@@ -1342,13 +1342,22 @@ def discord_test():
 @login_required
 def home():
     user = current_user()
-    can_see_reports = user["role"] == "owner"
+    is_inspector = user["role"] == "inspector"
+    can_see_reports = user["role"] in ("owner", "deputy", "inspector")
     with db() as con:
-        total_sessions = con.execute("SELECT COUNT(*) n FROM inspection_sessions").fetchone()["n"]
-        pending_sessions = con.execute("SELECT COUNT(*) n FROM inspection_sessions WHERE status IN ('open','scanning') AND expires_at>?", (now(),)).fetchone()["n"]
-        completed_reports = con.execute("SELECT COUNT(*) n FROM reports").fetchone()["n"] if can_see_reports else 0
-        recent_reports = [dict(row) for row in con.execute("SELECT r.id,r.session_id,r.computer_label,r.created_at,r.summary,s.target_label FROM reports r LEFT JOIN inspection_sessions s ON s.display_code=r.session_id ORDER BY r.id DESC LIMIT 6").fetchall()] if can_see_reports else []
-        recent_sessions = [dict(row) for row in con.execute("SELECT s.display_code,COALESCE(u.discord_server_name,u.discord_username,s.created_by) AS creator_name,u.discord_username AS creator_username,s.created_at,s.expires_at,s.status,(SELECT MAX(r.id) FROM reports r WHERE r.session_id=s.display_code) AS report_id FROM inspection_sessions s LEFT JOIN users u ON u.username=s.created_by OR u.discord_username=s.created_by ORDER BY s.id DESC LIMIT 6").fetchall()] if user["role"] in ("owner","deputy","team","inspector") else []
+        if is_inspector:
+            own = user["username"]
+            total_sessions = con.execute("SELECT COUNT(*) n FROM inspection_sessions WHERE created_by=?", (own,)).fetchone()["n"]
+            pending_sessions = con.execute("SELECT COUNT(*) n FROM inspection_sessions WHERE created_by=? AND status IN ('open','scanning') AND expires_at>?", (own, now())).fetchone()["n"]
+            completed_reports = con.execute("SELECT COUNT(*) n FROM reports WHERE submitted_by=?", ("session:" + own,)).fetchone()["n"]
+            recent_reports = [dict(row) for row in con.execute("SELECT r.id,r.session_id,r.computer_label,r.created_at,r.summary,s.target_label FROM reports r LEFT JOIN inspection_sessions s ON s.display_code=r.session_id WHERE r.submitted_by=? ORDER BY r.id DESC LIMIT 6", ("session:" + own,)).fetchall()]
+            recent_sessions = [dict(row) for row in con.execute("SELECT s.display_code,COALESCE(u.discord_server_name,u.discord_username,s.created_by) AS creator_name,u.discord_username AS creator_username,s.created_at,s.expires_at,s.status,(SELECT MAX(r.id) FROM reports r WHERE r.session_id=s.display_code) AS report_id FROM inspection_sessions s LEFT JOIN users u ON u.username=s.created_by OR u.discord_username=s.created_by WHERE s.created_by=? ORDER BY s.id DESC LIMIT 6", (own,)).fetchall()]
+        else:
+            total_sessions = con.execute("SELECT COUNT(*) n FROM inspection_sessions").fetchone()["n"]
+            pending_sessions = con.execute("SELECT COUNT(*) n FROM inspection_sessions WHERE status IN ('open','scanning') AND expires_at>?", (now(),)).fetchone()["n"]
+            completed_reports = con.execute("SELECT COUNT(*) n FROM reports").fetchone()["n"] if can_see_reports else 0
+            recent_reports = [dict(row) for row in con.execute("SELECT r.id,r.session_id,r.computer_label,r.created_at,r.summary,s.target_label FROM reports r LEFT JOIN inspection_sessions s ON s.display_code=r.session_id ORDER BY r.id DESC LIMIT 6").fetchall()] if can_see_reports else []
+            recent_sessions = [dict(row) for row in con.execute("SELECT s.display_code,COALESCE(u.discord_server_name,u.discord_username,s.created_by) AS creator_name,u.discord_username AS creator_username,s.created_at,s.expires_at,s.status,(SELECT MAX(r.id) FROM reports r WHERE r.session_id=s.display_code) AS report_id FROM inspection_sessions s LEFT JOIN users u ON u.username=s.created_by OR u.discord_username=s.created_by ORDER BY s.id DESC LIMIT 6").fetchall()] if user["role"] in ("owner","deputy","team","inspector") else []
         for item in recent_reports:
             item["created_at_display"] = format_saudi_time(item.get("created_at"))
         for item in recent_sessions:
@@ -1413,7 +1422,11 @@ const state=document.getElementById('build-state');
 async function checkBuild(){try{const r=await fetch('{{ url_for("session_build_status",code=code) }}',{cache:'no-store'});const d=await r.json();state.textContent=d.message||({'ready':'اكتمل تجهيز البرنامج.','building':'يتم تجهيز البرنامج…','failed':'فشل البناء.','needs_setup':'إعدادات البناء غير مكتملة.'}[d.state]||'جارٍ التجهيز…');if(['failed','needs_setup','missing','api_error'].includes(d.state))return;}catch(e){state.textContent='تعذر التحقق من البناء؛ أعد المحاولة.';return;}setTimeout(checkBuild,10000)}checkBuild();
 </script>""", code=code, target_label=target_label, creator_name=(user["discord_server_name"] or user["discord_username"] or user["username"]), creator_username=user["discord_username"], share_url=share_url, build_message=("بدأنا تجهيز البرنامج المخصص." if build_started else build_message))
     with db() as con:
-        rows = [dict(row) for row in con.execute("SELECT s.display_code,s.target_label,s.target_nickname,s.target_username,COALESCE(u.discord_server_name,u.discord_username,s.created_by) AS creator_name,u.discord_username AS creator_username,s.created_at,s.expires_at,s.used_at,s.downloaded_at,s.status,(SELECT MAX(r.id) FROM reports r WHERE r.session_id=s.display_code) AS report_id FROM inspection_sessions s LEFT JOIN users u ON u.username=s.created_by OR u.discord_username=s.created_by ORDER BY s.id DESC LIMIT 100").fetchall()]
+        session_sql = "SELECT s.display_code,s.target_label,s.target_nickname,s.target_username,COALESCE(u.discord_server_name,u.discord_username,s.created_by) AS creator_name,u.discord_username AS creator_username,s.created_at,s.expires_at,s.used_at,s.downloaded_at,s.status,(SELECT MAX(r.id) FROM reports r WHERE r.session_id=s.display_code) AS report_id FROM inspection_sessions s LEFT JOIN users u ON u.username=s.created_by OR u.discord_username=s.created_by"
+        if user["role"] == "inspector":
+            rows = [dict(row) for row in con.execute(session_sql + " WHERE s.created_by=? ORDER BY s.id DESC LIMIT 100", (user["username"],)).fetchall()]
+        else:
+            rows = [dict(row) for row in con.execute(session_sql + " ORDER BY s.id DESC LIMIT 100").fetchall()]
     for row in rows:
         for field in ("created_at", "expires_at", "downloaded_at", "used_at"):
             row[field + "_display"] = format_saudi_time(row.get(field)) if row.get(field) else "—"
