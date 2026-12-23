@@ -803,7 +803,7 @@ def collect_fivem_script_evidence(progress, max_files=1000, max_file_bytes=512_0
                     "scan_group": "سكربتات وإعدادات FiveM",
                     "source": "Local FiveM/CitizenFX resource and configuration inspection",
                     "file_name": os.path.basename(path)[:260],
-                    "file_path": path[:1500],
+                    "path": path[:1500],
                     "size_bytes": int(st.st_size),
                     "modified_at": utc_timestamp(st.st_mtime),
                     "modified_display": local_time.strftime("%B %d, %Y %I:%M:%S %p"),
